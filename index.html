@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sarana Hijau — Interactive UI/UX Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .sh-forest { background-color: #1B2A22; }
+    .sh-green { background-color: #1E6B45; }
+    .sh-green-text { color: #1E6B45; }
+    .sh-gold { background-color: #D29C4A; }
+    .sh-gold-text { color: #B47D2A; }
+    .sh-blue { background-color: #3D7098; }
+    .sh-mint-bg { background-color: #F4F8F5; }
+    .sh-soft-green { background-color: #E3F2E9; }
+    .sh-soft-gold { background-color: #FBF2E2; }
+    .sh-soft-blue { background-color: #E7F1F8; }
+    .phone-frame {
+      width: 100%;
+      max-width: 392px;
+      border-radius: 34px;
+      border: 8px solid #1B2A22;
+      background: #F4F8F5;
+      box-shadow: 0 22px 50px -12px rgba(27, 42, 34, 0.28);
+      overflow: hidden;
+    }
+    .phone-screen {
+      height: 700px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+    .phone-screen::-webkit-scrollbar { width: 4px; }
+    .phone-screen::-webkit-scrollbar-thumb { background: #C6D8CD; border-radius: 99px; }
+    .pulse-dot {
+      animation: pulseRing 1.8s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(30, 107, 69, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(30, 107, 69, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(30, 107, 69, 0); }
+    }
+    .toast-anim {
+      animation: slideUp 0.25s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background,#F4F8F5)] text-[var(--foreground,#1B2A22)] antialiased min-h-screen">
+
+  <!-- TOP PROTOTYPE STUDIO BAR -->
+  <header class="sticky top-0 z-40 sh-forest text-white border-b border-white/10 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl sh-green flex items-center justify-center shrink-0 border border-white/15">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 18h14M5 14h9l3-6h3M7 14V7a3 3 0 013-3h4a3 3 0 013 3v1M9 18a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Sarana Hijau</h1>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/15 text-[#A7E0BD] font-medium">Hybrid Marketplace</span>
+          </div>
+          <p class="text-xs text-white/70 truncate">Prototipe UI/UX Interaktif — Ekspedisi Logistik Hasil Kebun &amp; Tani</p>
+        </div>
+      </div>
+
+      <!-- Role Switcher Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5" id="roleTabs">
+        <button onclick="switchRole('customer')" data-role="customer" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#38B774]"></span>
+          1. Customer App
+        </button>
+        <button onclick="switchRole('vendor')" data-role="vendor" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#D29C4A]"></span>
+          2. Vendor / Driver
+        </button>
+        <button onclick="switchRole('admin')" data-role="admin" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#5CA4D6]"></span>
+          3. Admin Control Tower
+        </button>
+        <button onclick="switchRole('design')" data-role="design" class="role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-white/70"></span>
+          Design System
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Toast Notification -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- VIEW 1: CUSTOMER APP -->
+    <section id="view-customer" class="role-view">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Mobile Prototype Frame -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="phone-frame text-[#1B2A22]">
+            <!-- Status Bar -->
+            <div class="sh-forest text-white px-5 pt-2.5 pb-2 flex items-center justify-between text-xs">
+              <span class="font-semibold">14:15</span>
+              <div class="w-20 h-4 bg-black/50 rounded-full"></div>
+              <div class="flex items-center gap-1.5 text-[11px] text-white/85">
+                <span>4G</span>
+                <span>92%</span>
+              </div>
+            </div>
+
+            <!-- Dynamic Mobile Screen Content -->
+            <div id="customerScreen" class="phone-screen bg-[#F4F8F5] flex flex-col"></div>
+
+            <!-- Bottom Navigation -->
+            <div class="bg-white border-t border-[#DCE6DF] px-2 py-2 grid grid-cols-4 gap-1 text-center">
+              <button onclick="setCustomerTab('home')" id="ctab-home" class="ctab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-9 9 9M5 10v10a1 1 0 001 1h3m10-11v10a1 1 0 01-1 1h-3m-6 0v-6h6v6"/></svg>
+                <span>Beranda</span>
+              </button>
+              <button onclick="setCustomerTab('book')" id="ctab-book" class="ctab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Buat Order</span>
+              </button>
+              <button onclick="setCustomerTab('track')" id="ctab-track" class="ctab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-medium relative">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <span>Tracking</span>
+                <span class="w-2 h-2 rounded-full bg-[#1E6B45] absolute top-1 right-4"></span>
+              </button>
+              <button onclick="setCustomerTab('orders')" id="ctab-orders" class="ctab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                <span>Pesanan</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contextual UX Guide Panel -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-[#1E6B45]">Peran 1 • Customer (Petani / Pengepul / Pembeli)</span>
+                <h2 class="text-lg font-bold mt-0.5">Pengalaman Pemesanan Logistik Hasil Kebun</h2>
+              </div>
+              <button onclick="setCustomerTab('book')" class="px-3.5 py-2 rounded-xl sh-green text-white text-xs font-semibold hover:opacity-95 transition">
+                Coba Form Order &rarr;
+              </button>
+            </div>
+            <p class="text-sm text-[var(--muted-foreground,#5C7065)] leading-relaxed">
+              Dirancang agar petani, pengepul, maupun distributor dapat memesan armada secara mandiri (seperti Deliveree), namun dilengkapi parameter spesifik pertanian: <strong>ventilasi</strong>, <strong>perlindungan hujan/terpal</strong>, <strong>tinggi muatan bibit</strong>, <strong>akses jalan kebun</strong>, <strong>multi-stop</strong>, dan <strong>komparasi penawaran vendor</strong>.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+              <div class="p-3.5 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)]">
+                <div class="text-xs font-bold text-[#1E6B45] mb-1">1. Rekomendasi Armada Otomatis</div>
+                <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Ubah berat, dimensi/tinggi, akses jalan kebun, dan kebutuhan ventilasi di tab <strong>Buat Order</strong> — sistem otomatis merekomendasikan armada paling aman &amp; menghitung estimasi tarif.</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)]">
+                <div class="text-xs font-bold text-[#D29C4A] mb-1">2. Komparasi Penawaran Vendor</div>
+                <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Bandingkan harga, lokasi pool wilayah, ketersediaan, dan rating pengalaman angkut komoditas tani dari beberapa mitra vendor sebelum konfirmasi.</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)]">
+                <div class="text-xs font-bold text-[#3D7098] mb-1">3. Live Tracking, Chat &amp; Dokumen</div>
+                <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Pantau posisi armada secara real-time, chat langsung dengan driver, serta akses dokumen DO, Surat Jalan, Foto Pickup, dan e-POD digital.</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)]">
+                <div class="text-xs font-bold text-[#1E6B45] mb-1">4. Terhubung ke Vendor &amp; Admin</div>
+                <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Pesanan baru yang Anda buat di simulasi Customer akan <strong>langsung muncul</strong> di Bursa Order Vendor dan tabel Admin Control Tower!</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Scenario Quick-Jumps -->
+          <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-5">
+            <h3 class="text-sm font-bold mb-3">Skenario Cepat (Klik untuk Lompat Layar)</h3>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="quickScenario('durian')" class="px-3 py-2 rounded-xl border border-[var(--border,#DCE6DF)] hover:border-[#1E6B45] text-xs font-medium transition">
+                Hasil Kebun: Durian &amp; Alpukat (1.2 Ton • Ventilasi)
+              </button>
+              <button onclick="quickScenario('bibit')" class="px-3 py-2 rounded-xl border border-[var(--border,#DCE6DF)] hover:border-[#1E6B45] text-xs font-medium transition">
+                Bibit Sawit / Buah (Tinggi 1.8m • Multi-stop)
+              </button>
+              <button onclick="quickScenario('pupuk')" class="px-3 py-2 rounded-xl border border-[var(--border,#DCE6DF)] hover:border-[#1E6B45] text-xs font-medium transition">
+                Pupuk &amp; Sarpras (4 Ton • Terpal Anti Hujan)
+              </button>
+              <button onclick="setCustomerTab('track')" class="px-3 py-2 rounded-xl border border-[var(--border,#DCE6DF)] hover:border-[#3D7098] text-xs font-medium transition">
+                Buka Live Tracking &amp; e-POD
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: VENDOR / DRIVER APP -->
+    <section id="view-vendor" class="role-view hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="phone-frame text-[#1B2A22]">
+            <div class="sh-forest text-white px-5 pt-2.5 pb-2 flex items-center justify-between text-xs">
+              <span class="font-semibold">14:15</span>
+              <span class="text-[11px] font-semibold text-[#F5CB86]">Mitra Driver • Pool Semarang</span>
+              <span class="text-[11px] text-white/85">88%</span>
+            </div>
+
+            <div id="vendorScreen" class="phone-screen bg-[#F4F8F5] flex flex-col"></div>
+
+            <div class="bg-white border-t border-[#DCE6DF] px-2 py-2 grid grid-cols-3 gap-1 text-center">
+              <button onclick="setVendorTab('board')" id="vtab-board" class="vtab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                <span>Bursa Order</span>
+              </button>
+              <button onclick="setVendorTab('active')" id="vtab-active" class="vtab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>Tugas Aktif</span>
+              </button>
+              <button onclick="setVendorTab('fleet')" id="vtab-fleet" class="vtab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-medium">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17h8M8 17a2 2 0 11-4 0 2 2 0 014 0zm8 0a2 2 0 104 0 2 2 0 00-4 0zM3 13h18l-2-6H5l-2 6z"/></svg>
+                <span>Armada</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#B47D2A]">Peran 2 • Vendor / Driver (Mitra Armada)</span>
+            <h2 class="text-lg font-bold mt-0.5 mb-2">Eksekusi Lapangan, Bursa Penawaran &amp; e-POD Digital</h2>
+            <p class="text-sm text-[var(--muted-foreground,#5C7065)] leading-relaxed">
+              Aplikasi driver dirancang dengan tombol besar berkontras tinggi untuk operasional di kebun dan pasar. Driver melihat detail akses jalan dan syarat muatan tani sebelum menerima order, lalu memandu proses pickup hingga serah terima digital (e-POD).
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+              <div class="p-3.5 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)]">
+                <div class="text-xs font-bold text-[#B47D2A] mb-1">Bursa Order &amp; Bidding</div>
+                <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Terima tugas langsung atau kirim penawaran harga modal sesuai rute dan karakter muatan.</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)]">
+                <div class="text-xs font-bold text-[#1E6B45] mb-1">Checklist Foto Pickup</div>
+                <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Wajib unggah foto muatan saat jemput &amp; verifikasi terpal/ventilasi untuk mengurangi risiko klaim susut.</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)]">
+                <div class="text-xs font-bold text-[#3D7098] mb-1">e-POD &amp; Berita Acara</div>
+                <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Konfirmasi penerima barang dengan foto serah terima, catatan kondisi hasil tani, dan tanda tangan digital.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ADMIN CONTROL TOWER -->
+    <section id="view-admin" class="role-view hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#3D7098]">Peran 3 • Admin Sarana Hijau (Hybrid Control Tower)</span>
+          <h2 class="text-xl font-bold mt-0.5">Operasional Pengiriman, Kontrol Hybrid &amp; Monitoring Margin</h2>
+        </div>
+        <div class="flex items-center gap-1.5 bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] p-1 rounded-xl">
+          <button onclick="setAdminTab('dispatch')" id="atab-dispatch" class="atab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Order &amp; Hybrid Dispatch</button>
+          <button onclick="setAdminTab('margin')" id="atab-margin" class="atab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Biaya &amp; Margin</button>
+          <button onclick="setAdminTab('vendors')" id="atab-vendors" class="atab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Database Vendor Wilayah</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div id="adminKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- Admin Content Area -->
+      <div id="adminContent"></div>
+    </section>
+
+    <!-- VIEW 4: DESIGN SYSTEM & FLOW -->
+    <section id="view-design" class="role-view hidden space-y-5">
+      <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-6">
+        <span class="text-xs font-bold uppercase tracking-wider text-[#1E6B45]">Sistem Desain • Sarana Hijau</span>
+        <h2 class="text-xl font-bold mt-1 mb-2">Palet Warna, Identitas Peran &amp; Alur 6 Tahap</h2>
+        <p class="text-sm text-[var(--muted-foreground,#5C7065)] mb-5">Klik kartu warna untuk menyalin kode HEX. Sistem warna ini diturunkan langsung dari presentasi konsep <em>Marketplace Logistik Sarana Hijau</em>.</p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <button onclick="copyHex('#1B2A22')" class="text-left rounded-xl overflow-hidden border border-[var(--border,#DCE6DF)] hover:scale-[1.02] transition">
+            <div class="h-16" style="background:#1B2A22"></div>
+            <div class="p-2.5 bg-[var(--background,#F4F8F5)]">
+              <div class="text-xs font-bold">Forest Slate</div>
+              <div class="text-xs font-mono text-[var(--muted-foreground,#5C7065)]">#1B2A22</div>
+            </div>
+          </button>
+          <button onclick="copyHex('#1E6B45')" class="text-left rounded-xl overflow-hidden border border-[var(--border,#DCE6DF)] hover:scale-[1.02] transition">
+            <div class="h-16" style="background:#1E6B45"></div>
+            <div class="p-2.5 bg-[var(--background,#F4F8F5)]">
+              <div class="text-xs font-bold">Primary Green</div>
+              <div class="text-xs font-mono text-[var(--muted-foreground,#5C7065)]">#1E6B45</div>
+            </div>
+          </button>
+          <button onclick="copyHex('#4B8B64')" class="text-left rounded-xl overflow-hidden border border-[var(--border,#DCE6DF)] hover:scale-[1.02] transition">
+            <div class="h-16" style="background:#4B8B64"></div>
+            <div class="p-2.5 bg-[var(--background,#F4F8F5)]">
+              <div class="text-xs font-bold">Sage Leaf</div>
+              <div class="text-xs font-mono text-[var(--muted-foreground,#5C7065)]">#4B8B64</div>
+            </div>
+          </button>
+          <button onclick="copyHex('#D29C4A')" class="text-left rounded-xl overflow-hidden border border-[var(--border,#DCE6DF)] hover:scale-[1.02] transition">
+            <div class="h-16" style="background:#D29C4A"></div>
+            <div class="p-2.5 bg-[var(--background,#F4F8F5)]">
+              <div class="text-xs font-bold">Harvest Gold</div>
+              <div class="text-xs font-mono text-[var(--muted-foreground,#5C7065)]">#D29C4A</div>
+            </div>
+          </button>
+          <button onclick="copyHex('#3D7098')" class="text-left rounded-xl overflow-hidden border border-[var(--border,#DCE6DF)] hover:scale-[1.02] transition">
+            <div class="h-16" style="background:#3D7098"></div>
+            <div class="p-2.5 bg-[var(--background,#F4F8F5)]">
+              <div class="text-xs font-bold">Control Blue</div>
+              <div class="text-xs font-mono text-[var(--muted-foreground,#5C7065)]">#3D7098</div>
+            </div>
+          </button>
+          <button onclick="copyHex('#F4F8F5')" class="text-left rounded-xl overflow-hidden border border-[var(--border,#DCE6DF)] hover:scale-[1.02] transition">
+            <div class="h-16 border-b border-black/5" style="background:#F4F8F5"></div>
+            <div class="p-2.5 bg-[var(--background,#F4F8F5)]">
+              <div class="text-xs font-bold">Mint Canvas</div>
+              <div class="text-xs font-mono text-[var(--muted-foreground,#5C7065)]">#F4F8F5</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 6-Step Flow Visual -->
+      <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-6">
+        <h3 class="text-base font-bold mb-4">Alur Pemesanan Hybrid Marketplace (End-to-End)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="p-4 rounded-xl bg-[var(--background,#F4F8F5)] border-l-4 border-[#1E6B45]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="w-6 h-6 rounded-full sh-green text-white text-xs font-bold flex items-center justify-center">1</span>
+              <span class="text-sm font-bold">Customer Buat Order</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Lokasi jemput kebun, multi-stop, tujuan, detail barang tani (berat, dimensi, ventilasi, packing), dan akses jalan.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--background,#F4F8F5)] border-l-4 border-[#1E6B45]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="w-6 h-6 rounded-full sh-green text-white text-xs font-bold flex items-center justify-center">2</span>
+              <span class="text-sm font-bold">Auto Pricing &amp; Rekomendasi</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Sistem menghitung estimasi tarif berdasarkan rute, armada, karakter muatan, serta merekomendasikan tipe kendaraan ideal.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--background,#F4F8F5)] border-l-4 border-[#D29C4A]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="w-6 h-6 rounded-full sh-gold text-white text-xs font-bold flex items-center justify-center">3</span>
+              <span class="text-sm font-bold">Pilih Armada / Penawaran Vendor</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Customer membandingkan penawaran beberapa vendor wilayah (harga, ketersediaan, pengalaman muatan pertanian).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--background,#F4F8F5)] border-l-4 border-[#3D7098]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="w-6 h-6 rounded-full sh-blue text-white text-xs font-bold flex items-center justify-center">4</span>
+              <span class="text-sm font-bold">Konfirmasi &amp; Kontrol Hybrid</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Vendor menerima penugasan; Admin Sarana Hijau dapat memantau, memverifikasi, atau melakukan intervensi untuk rute/muatan khusus.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--background,#F4F8F5)] border-l-4 border-[#1E6B45]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="w-6 h-6 rounded-full sh-green text-white text-xs font-bold flex items-center justify-center">5</span>
+              <span class="text-sm font-bold">Pickup &amp; Live Tracking</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Driver unggah foto pickup &amp; surat jalan, posisi armada terpantau real-time disertai fitur chat &amp; notifikasi.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--background,#F4F8F5)] border-l-4 border-[#1B2A22]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="w-6 h-6 rounded-full sh-forest text-white text-xs font-bold flex items-center justify-center">6</span>
+              <span class="text-sm font-bold">e-POD, Margin &amp; Rating</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground,#5C7065)]">Penerima konfirmasi barang, e-POD &amp; berita acara terbit, margin tercatat otomatis, dan customer memberi rating.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ================= SHARED INTERACTIVE STATE =================
+    const state = {
+      role: 'customer',
+      customerTab: 'home',
+      customerMode: 'pertanian', // pertanian | umum
+      bookStep: 1,
+      booking: {
+        pickup: 'Kebun Durian & Alpukat, Bandungan, Kab. Semarang',
+        multiStop: false,
+        stop1: 'Gudang Pengepul Kopeng, Salatiga',
+        dropoff: 'Pasar Induk Kramat Jati, Jakarta Timur',
+        roadAccess: 'tanah', // tanah | desa | aspal
+        schedule: 'sekarang',
+        scheduleTime: 'Besok, 05:00 WIB',
+        cargoType: 'Hasil Kebun / Buah & Sayur',
+        weightKg: 1200,
+        heightCm: 145,
+        packing: 'Keranjang Plastik',
+        needs: { ventilasi: true, terpal: true, pendingin: false, kuli: true },
+        selectedVendorId: 'v1'
+      },
+      chatOpen: false,
+      podModalOpen: false,
+      chatMessages: [
+        { from: 'driver', text: 'Siang Pak, saya sudah dekat gapura kebun Bandungan. Akses jalan tanah masih aman dilewati CDE.', time: '13:42' },
+        { from: 'customer', text: 'Siap Mas, langsung masuk ke pos timbang sebelah utara ya. Keranjang alpukat sudah siap muat.', time: '13:45' },
+        { from: 'driver', text: 'Oke Pak, terpal & ventilasi samping sudah saya siapkan.', time: '13:46' }
+      ],
+      ratingGiven: 0,
+      vendorTab: 'board',
+      driverOnline: true,
+      adminTab: 'dispatch',
+      adminFilter: 'all',
+      vendorRegionFilter: 'all',
+      simModal: 1850000,
+      simJual: 2250000,
+      simExtra: 120000,
+      orders: [
+        {
+          id: 'SH-2612-084',
+          category: 'Pertanian',
+          commodity: 'Alpukat Mentega & Durian Montong',
+          customer: 'Kelompok Tani Makmur Bandungan',
+          pickup: 'Bandungan, Kab. Semarang',
+          dropoff: 'Pasar Induk Kramat Jati, Jakarta',
+          distanceKm: 445,
+          weightKg: 1400,
+          vehicle: 'CDE Bak Berventilasi + Terpal',
+          roadAccess: 'Jalan Tanah / Kebun',
+          tags: ['Ventilasi', 'Terpal', 'Bongkar Muat'],
+          status: 'in_transit', // pending_hybrid | bidding | in_transit | completed
+          stepIndex: 4, // 0..5
+          vendorName: 'CV Tani Express Jateng',
+          driverName: 'Slamet Riyadi (H 8421 CG)',
+          modalPrice: 1850000,
+          sellPrice: 2280000,
+          extraCost: 110000,
+          docs: { do: true, suratJalan: true, fotoPickup: true, epod: false, beritaAcara: false },
+          eta: '19:40 WIB (Tol Cipali KM 142)'
+        },
+        {
+          id: 'SH-2612-085',
+          category: 'Pertanian',
+          commodity: 'Bibit Kelapa Genjah & Alpukat (Tinggi 1.8m)',
+          customer: 'CV Pembibitan Nusantara',
+          pickup: 'Purworejo, Jawa Tengah',
+          dropoff: 'Subang & Indramayu (Multi-stop)',
+          distanceKm: 320,
+          weightKg: 950,
+          vehicle: 'Pickup L300 Rak Bibit + Jaring Paranet',
+          roadAccess: 'Jalan Desa Sempit',
+          tags: ['Tinggi 180cm', 'Multi-stop', 'Ventilasi'],
+          status: 'pending_hybrid',
+          stepIndex: 2,
+          vendorName: 'Menunggu Konfirmasi Admin',
+          driverName: '-',
+          modalPrice: 1250000,
+          sellPrice: 1580000,
+          extraCost: 85000,
+          docs: { do: true, suratJalan: false, fotoPickup: false, epod: false, beritaAcara: false },
+          eta: 'Jadwal Besok 05:00 WIB'
+        },
+        {
+          id: 'SH-2612-081',
+          category: 'Pertanian',
+          commodity: 'Pupuk Organik Granul & Mulsa',
+          customer: 'Koperasi Tani Sejahtera Garut',
+          pickup: 'Cikampek, Karawang',
+          dropoff: 'Cisurupan, Garut',
+          distanceKm: 165,
+          weightKg: 3800,
+          vehicle: 'CDD Bak Tertutup Terpal Dobel',
+          roadAccess: 'Jalan Desa Sempit',
+          tags: ['Terpal Anti Hujan', 'Kuli Muat'],
+          status: 'completed',
+          stepIndex: 5,
+          vendorName: 'PT Agro Armada Priangan',
+          driverName: 'Asep Kurniawan (D 9102 YU)',
+          modalPrice: 1100000,
+          sellPrice: 1420000,
+          extraCost: 75000,
+          docs: { do: true, suratJalan: true, fotoPickup: true, epod: true, beritaAcara: true },
+          eta: 'Tiba 11:20 WIB'
+        }
+      ],
+      vendors: [
+        { id: 'v1', name: 'CV Tani Express Jateng', region: 'Jawa Tengah', pool: 'Pool Ungaran, Semarang', fleet: 'CDE Berventilasi, Pickup L300', rating: 4.9, trips: 142, exp: 'Spesialis Buah & Sayur', priceFactor: 1.0, etaPickup: '35 mnt', verified: true },
+        { id: 'v2', name: 'Mitra Angkut Merapi', region: 'Jawa Tengah', pool: 'Pool Boyolali', fleet: 'CDE, CDD Terpal Dobel', rating: 4.7, trips: 89, exp: 'Akses Jalan Kebun & Lereng', priceFactor: 0.94, etaPickup: '50 mnt', verified: true },
+        { id: 'v3', name: 'PT Agro Armada Priangan', region: 'Jawa Barat', pool: 'Pool Bandung Timur', fleet: 'CDD, Fuso, Reefer Dingin', rating: 4.8, trips: 210, exp: 'Cold Chain & Pupuk', priceFactor: 1.08, etaPickup: '45 mnt', verified: true },
+        { id: 'v4', name: 'Koperasi Truk Tani Malang', region: 'Jawa Timur', pool: 'Pool Batu & Malang', fleet: 'Pickup, CDE Rak Bibit', rating: 4.6, trips: 64, exp: 'Hortikultura & Bibit', priceFactor: 0.96, etaPickup: '40 mnt', verified: false }
+      ],
+      driverActiveStep: 1, // 0: Menuju Kebun, 1: Foto Pickup, 2: Perjalanan, 3: Serah Terima & e-POD
+      pickupPhotoTaken: false,
+      epodSigned: false
+    };
+
+    // ================= HELPERS =================
+    const fmtRp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+    function showToast(msg, type = 'green') {
+      const colors = {
+        green: 'bg-[#1E6B45] text-white',
+        gold: 'bg-[#B47D2A] text-white',
+        blue: 'bg-[#3D7098] text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-anim px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 ${colors[type] || colors.green}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      const container = document.getElementById('toastContainer');
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function copyHex(hex) {
+      if (navigator.clipboard) navigator.clipboard.writeText(hex).catch(() => {});
+      showToast(`Kode warna ${hex} disalin!`, 'green');
+    }
+
+    function getRecommendedFleet() {
+      const b = state.booking;
+      if (b.needs.pendingin) {
+        return { name: 'Colt Diesel Engkel (CDE) Reefer / Pendingin', reason: 'Muatan butuh kontrol suhu dingin stabil', basePrice: 2350000, capacity: '2.0 Ton' };
+      }
+      if (b.weightKg <= 1000 && b.roadAccess === 'tanah') {
+        return { name: 'Pickup L300 Bak Terbuka + Terpal & Ventilasi', reason: 'Lincah di jalan tanah/kebun & berat <= 1 ton', basePrice: 1280000, capacity: '1.0 Ton' };
+      }
+      if (b.weightKg <= 2200) {
+        return { name: 'Colt Diesel Engkel (CDE) Bak Berventilasi', reason: `Ideal untuk ${b.weightKg} kg, tinggi ${b.heightCm} cm & sirkulasi udara`, basePrice: 1850000, capacity: '2.2 Ton' };
+      }
+      return { name: 'Colt Diesel Double (CDD) Terpal Dobel', reason: `Kapasitas besar untuk muatan ${b.weightKg} kg`, basePrice: 2450000, capacity: '4.5 Ton' };
+    }
+
+    function calculateEstimate(priceFactor = 1.0) {
+      const b = state.booking;
+      const fleet = getRecommendedFleet();
+      let total = fleet.basePrice * priceFactor;
+      if (b.multiStop) total += 180000;
+      if (b.needs.kuli) total += 150000;
+      if (b.needs.terpal) total += 50000;
+      if (b.roadAccess === 'tanah') total += 100000;
+      return Math.round(total / 10000) * 10000;
+    }
+
+    // ================= ROLE NAVIGATION =================
+    function switchRole(role) {
+      state.role = role;
+      document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + role).classList.remove('hidden');
+
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        const active = btn.dataset.role === role;
+        btn.className = `role-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap flex items-center gap-1.5 ${
+          active ? 'bg-white text-[#1B2A22] shadow-sm' : 'text-white/80 hover:bg-white/10'
+        }`;
+      });
+      renderAll();
+    }
+
+    // ================= CUSTOMER APP RENDER =================
+    function setCustomerTab(tab) {
+      state.customerTab = tab;
+      renderCustomer();
+    }
+
+    function quickScenario(type) {
+      if (type === 'durian') {
+        state.booking = { ...state.booking, cargoType: 'Hasil Kebun / Buah & Sayur', weightKg: 1200, heightCm: 145, roadAccess: 'tanah', multiStop: false, packing: 'Keranjang Plastik', needs: { ventilasi: true, terpal: true, pendingin: false, kuli: true } };
+      } else if (type === 'bibit') {
+        state.booking = { ...state.booking, cargoType: 'Bibit & Benih Tanaman', weightKg: 850, heightCm: 185, roadAccess: 'desa', multiStop: true, packing: 'Polibag / Rak Bibit', needs: { ventilasi: true, terpal: true, pendingin: false, kuli: true } };
+      } else if (type === 'pupuk') {
+        state.booking = { ...state.booking, cargoType: 'Pupuk & Sarpras Tani', weightKg: 3600, heightCm: 150, roadAccess: 'desa', multiStop: false, packing: 'Karung 50kg', needs: { ventilasi: false, terpal: true, pendingin: false, kuli: true } };
+      }
+      state.customerTab = 'book';
+      state.bookStep = 2;
+      renderCustomer();
+      showToast('Skenario muatan pertanian dimuat!', 'green');
+    }
+
+    function renderCustomer() {
+      ['home', 'book', 'track', 'orders'].forEach(t => {
+        const btn = document.getElementById('ctab-' + t);
+        if (!btn) return;
+        btn.className = `ctab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-semibold transition relative ${
+          state.customerTab === t ? 'text-[#1E6B45] bg-[#E3F2E9]' : 'text-[#5C7065] hover:bg-[#F4F8F5]'
+        }`;
+      });
+
+      const screen = document.getElementById('customerScreen');
+      const activeOrder = state.orders.find(o => o.status === 'in_transit') || state.orders[0];
+
+      if (state.customerTab === 'home') {
+        screen.innerHTML = `
+          <div class="sh-forest text-white px-4 pt-4 pb-6 rounded-b-3xl">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <div class="text-xs text-[#A7E0BD]">Halo, Kelompok Tani Makmur</div>
+                <div class="text-base font-bold">Kirim Hasil Kebun Hari Ini?</div>
+              </div>
+              <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center text-xs font-bold">KT</div>
+            </div>
+            <!-- Dual Category Switch (Slide 6) -->
+            <div class="grid grid-cols-2 gap-1.5 bg-white/10 p-1 rounded-xl text-xs font-semibold">
+              <button onclick="state.customerMode='pertanian';renderCustomer()" class="py-2 rounded-lg transition ${state.customerMode==='pertanian' ? 'bg-[#1E6B45] text-white shadow' : 'text-white/75'}">
+                Pengiriman Pertanian
+              </button>
+              <button onclick="state.customerMode='umum';renderCustomer()" class="py-2 rounded-lg transition ${state.customerMode==='umum' ? 'bg-[#1E6B45] text-white shadow' : 'text-white/75'}">
+                Pengiriman Umum
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-4 -mt-3">
+            <!-- Quick Order CTA Card -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#E2EAE5]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${state.customerMode==='pertanian' ? 'sh-soft-green text-[#1E6B45]' : 'sh-soft-blue text-[#3D7098]'}">
+                  ${state.customerMode==='pertanian' ? 'Spesialis Muatan Kebun & Tani' : 'Logistik Umum Lintas Wilayah'}
+                </span>
+                <span class="text-xs text-[#6B7E73]">Auto Pricing</span>
+              </div>
+              <p class="text-xs text-[#4C5E54] mb-3">
+                ${state.customerMode==='pertanian'
+                  ? 'Armada dengan ventilasi, terpal pelindung, dan dukungan akses jalan kebun. Bandingkan penawaran vendor terbaik.'
+                  : 'Kirim barang dagangan, material, atau logistik umum dengan pilihan Pickup hingga Fuso.'}
+              </p>
+              <button onclick="state.bookStep=1;setCustomerTab('book')" class="w-full py-2.5 rounded-xl sh-green text-white text-xs font-bold shadow-sm hover:opacity-95 transition">
+                + Buat Pesanan Pengiriman
+              </button>
+            </div>
+
+            <!-- Commodity Shortcuts -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-bold text-[#1B2A22]">Pilih Cepat Jenis Muatan</h3>
+                <span class="text-xs text-[#1E6B45] font-semibold">Rekomendasi Armada</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="quickScenario('durian')" class="bg-white p-3 rounded-2xl border border-[#E2EAE5] text-left hover:border-[#1E6B45] transition">
+                  <div class="w-8 h-8 rounded-xl sh-soft-green text-[#1E6B45] flex items-center justify-center font-bold text-xs mb-2">BH</div>
+                  <div class="text-xs font-bold leading-tight">Hasil Kebun</div>
+                  <div class="text-[11px] text-[#6B7E73] mt-0.5">Buah &amp; sayur</div>
+                </button>
+                <button onclick="quickScenario('bibit')" class="bg-white p-3 rounded-2xl border border-[#E2EAE5] text-left hover:border-[#1E6B45] transition">
+                  <div class="w-8 h-8 rounded-xl sh-soft-gold text-[#B47D2A] flex items-center justify-center font-bold text-xs mb-2">BB</div>
+                  <div class="text-xs font-bold leading-tight">Bibit &amp; Benih</div>
+                  <div class="text-[11px] text-[#6B7E73] mt-0.5">Rak &amp; tinggi</div>
+                </button>
+                <button onclick="quickScenario('pupuk')" class="bg-white p-3 rounded-2xl border border-[#E2EAE5] text-left hover:border-[#1E6B45] transition">
+                  <div class="w-8 h-8 rounded-xl sh-soft-blue text-[#3D7098] flex items-center justify-center font-bold text-xs mb-2">PP</div>
+                  <div class="text-xs font-bold leading-tight">Pupuk &amp; Alat</div>
+                  <div class="text-[11px] text-[#6B7E73] mt-0.5">Karung / curah</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Order Live Card -->
+            <div onclick="setCustomerTab('track')" class="cursor-pointer bg-white rounded-2xl p-4 border-l-4 border-[#1E6B45] shadow-sm hover:shadow transition">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-[#1E6B45] flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#1E6B45] pulse-dot"></span>
+                  Dalam Perjalanan • ${activeOrder.id}
+                </span>
+                <span class="text-xs font-semibold text-[#6B7E73]">Pantau &rarr;</span>
+              </div>
+              <div class="text-xs font-bold text-[#1B2A22]">${activeOrder.commodity}</div>
+              <div class="text-xs text-[#5C7065] mt-1">${activeOrder.pickup} &rarr; ${activeOrder.dropoff}</div>
+              <div class="mt-2.5 pt-2.5 border-t border-[#EDF2EE] flex items-center justify-between text-xs">
+                <span class="text-[#1E6B45] font-semibold">ETA: ${activeOrder.eta}</span>
+                <span class="text-[#6B7E73]">${activeOrder.driverName.split('(')[0]}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.customerTab === 'book') {
+        const b = state.booking;
+        const fleet = getRecommendedFleet();
+        screen.innerHTML = `
+          <div class="bg-white px-4 py-3 border-b border-[#E2EAE5] sticky top-0 z-10">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-[#1B2A22]">Buat Order Pengiriman</h2>
+              <span class="text-xs font-semibold text-[#1E6B45]">Langkah ${state.bookStep}/3</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 mt-2">
+              <div class="h-1.5 rounded-full ${state.bookStep >= 1 ? 'sh-green' : 'bg-[#DCE6DF]'}"></div>
+              <div class="h-1.5 rounded-full ${state.bookStep >= 2 ? 'sh-green' : 'bg-[#DCE6DF]'}"></div>
+              <div class="h-1.5 rounded-full ${state.bookStep >= 3 ? 'sh-green' : 'bg-[#DCE6DF]'}"></div>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-3.5">
+            ${state.bookStep === 1 ? `
+              <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-3">
+                <div class="text-xs font-bold text-[#1E6B45]">1. Rute &amp; Titik Singgah (Multi-stop)</div>
+                <div>
+                  <label class="text-xs text-[#5C7065] block mb-1">Lokasi Jemput (Kebun / Gudang)</label>
+                  <input value="${b.pickup}" oninput="state.booking.pickup=this.value" class="w-full px-3 py-2 rounded-xl border border-[#D4E0D8] text-xs bg-[#F9FBF9]" />
+                </div>
+                <div class="flex items-center justify-between bg-[#F4F8F5] px-3 py-2 rounded-xl">
+                  <span class="text-xs font-medium">Tambah Titik Singgah (Multi-stop)</span>
+                  <input type="checkbox" ${b.multiStop ? 'checked' : ''} onchange="state.booking.multiStop=this.checked;renderCustomer()" class="accent-[#1E6B45] w-4 h-4" />
+                </div>
+                ${b.multiStop ? `
+                  <div>
+                    <label class="text-xs text-[#5C7065] block mb-1">Titik Singgah (Pengepul 2)</label>
+                    <input value="${b.stop1}" oninput="state.booking.stop1=this.value" class="w-full px-3 py-2 rounded-xl border border-[#D29C4A] text-xs bg-[#FDF9F1]" />
+                  </div>
+                ` : ''}
+                <div>
+                  <label class="text-xs text-[#5C7065] block mb-1">Lokasi Tujuan (Pasar / Pabrik / Pembeli)</label>
+                  <input value="${b.dropoff}" oninput="state.booking.dropoff=this.value" class="w-full px-3 py-2 rounded-xl border border-[#D4E0D8] text-xs bg-[#F9FBF9]" />
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-2.5">
+                <div class="text-xs font-bold text-[#1B2A22]">Kondisi Akses Jalan Lokasi Jemput</div>
+                <div class="grid grid-cols-3 gap-1.5 text-xs">
+                  ${[
+                    ['tanah', 'Jalan Tanah / Kebun'],
+                    ['desa', 'Jalan Desa Sempit'],
+                    ['aspal', 'Aspal Utama']
+                  ].map(([val, label]) => `
+                    <button onclick="state.booking.roadAccess='${val}';renderCustomer()" class="p-2 rounded-xl border text-center font-semibold transition ${b.roadAccess===val ? 'border-[#1E6B45] bg-[#E3F2E9] text-[#1E6B45]' : 'border-[#DCE6DF] text-[#5C7065]'}">${label}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-2">
+                <div class="text-xs font-bold text-[#1B2A22]">Waktu Pengiriman</div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <button onclick="state.booking.schedule='sekarang';renderCustomer()" class="py-2 rounded-xl border font-semibold ${b.schedule==='sekarang' ? 'border-[#1E6B45] bg-[#E3F2E9] text-[#1E6B45]' : 'border-[#DCE6DF]'}">Jemput Sekarang</button>
+                  <button onclick="state.booking.schedule='terjadwal';renderCustomer()" class="py-2 rounded-xl border font-semibold ${b.schedule==='terjadwal' ? 'border-[#1E6B45] bg-[#E3F2E9] text-[#1E6B45]' : 'border-[#DCE6DF]'}">Terjadwal (Besok 05:00)</button>
+                </div>
+              </div>
+
+              <button onclick="state.bookStep=2;renderCustomer()" class="w-full py-3 rounded-xl sh-green text-white text-xs font-bold shadow">Lanjut: Detail Barang Pertanian &rarr;</button>
+            ` : state.bookStep === 2 ? `
+              <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-3">
+                <div class="text-xs font-bold text-[#1E6B45]">2. Detail Muatan &amp; Karakteristik Pertanian</div>
+                <div>
+                  <label class="text-xs text-[#5C7065] block mb-1">Jenis Barang / Komoditas</label>
+                  <select onchange="state.booking.cargoType=this.value;renderCustomer()" class="w-full px-3 py-2 rounded-xl border border-[#D4E0D8] text-xs bg-white">
+                    ${['Hasil Kebun / Buah & Sayur', 'Bibit & Benih Tanaman', 'Pupuk & Sarpras Tani', 'Barang Umum'].map(opt => `<option ${b.cargoType===opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="text-[#5C7065]">Perkiraan Berat Muatan</span>
+                    <span class="font-bold text-[#1E6B45]">${b.weightKg.toLocaleString('id-ID')} kg</span>
+                  </div>
+                  <input type="range" min="300" max="4500" step="100" value="${b.weightKg}" oninput="state.booking.weightKg=Number(this.value);renderCustomer()" class="w-full accent-[#1E6B45]" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-xs text-[#5C7065] block mb-1">Tinggi Muatan (cm)</label>
+                    <input type="number" value="${b.heightCm}" oninput="state.booking.heightCm=Number(this.value)" class="w-full px-3 py-2 rounded-xl border border-[#D4E0D8] text-xs" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-[#5C7065] block mb-1">Jenis Packing</label>
+                    <select onchange="state.booking.packing=this.value" class="w-full px-3 py-2 rounded-xl border border-[#D4E0D8] text-xs bg-white">
+                      ${['Keranjang Plastik', 'Karung 50kg', 'Krat Kayu', 'Polibag / Rak Bibit'].map(p => `<option ${b.packing===p ? 'selected' : ''}>${p}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="text-xs font-bold text-[#1B2A22] mb-1.5">Kebutuhan Penanganan Khusus</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-xs">
+                    ${[
+                      ['ventilasi', 'Ventilasi Udara'],
+                      ['terpal', 'Terpal Anti Hujan'],
+                      ['pendingin', 'Pendingin / Suhu'],
+                      ['kuli', 'Bantuan Bongkar Muat']
+                    ].map(([k, lbl]) => `
+                      <button onclick="state.booking.needs.${k}=!state.booking.needs.${k};renderCustomer()" class="px-2.5 py-2 rounded-xl border text-left font-semibold transition flex items-center justify-between ${b.needs[k] ? 'border-[#1E6B45] bg-[#E3F2E9] text-[#1E6B45]' : 'border-[#DCE6DF] text-[#5C7065]'}">
+                        <span>${lbl}</span>
+                        <span>${b.needs[k] ? '✓' : '+'}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Armada Recommendation Preview -->
+              <div class="sh-soft-gold border border-[#E8C994] rounded-2xl p-3.5">
+                <div class="text-xs font-bold text-[#9A681E]">Rekomendasi Armada Otomatis</div>
+                <div class="text-xs font-bold text-[#1B2A22] mt-1">${fleet.name}</div>
+                <div class="text-xs text-[#6B5733] mt-0.5">${fleet.reason} • Kapasitas s/d ${fleet.capacity}</div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="state.bookStep=1;renderCustomer()" class="py-2.5 rounded-xl border border-[#C6D8CD] bg-white text-xs font-bold">Kembali</button>
+                <button onclick="state.bookStep=3;renderCustomer()" class="py-2.5 rounded-xl sh-green text-white text-xs font-bold shadow">Lihat Penawaran &rarr;</button>
+              </div>
+            ` : `
+              <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5]">
+                <div class="text-xs font-bold text-[#1E6B45]">Rekomendasi Armada Terbaik</div>
+                <div class="text-sm font-bold text-[#1B2A22] mt-0.5">${fleet.name}</div>
+                <div class="flex flex-wrap gap-1 mt-2">
+                  <span class="text-[11px] px-2 py-0.5 rounded-full sh-soft-green text-[#1E6B45] font-semibold">${b.weightKg} kg</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full sh-soft-gold text-[#9A681E] font-semibold">${b.packing}</span>
+                  ${b.needs.ventilasi ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EDF2EE] text-[#1B2A22]">Ventilasi</span>' : ''}
+                  ${b.multiStop ? '<span class="text-[11px] px-2 py-0.5 rounded-full sh-soft-blue text-[#3D7098]">Multi-stop</span>' : ''}
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="text-xs font-bold text-[#1B2A22]">Pilih Penawaran dari Vendor Wilayah</div>
+                ${state.vendors.slice(0, 3).map(v => {
+                  const est = calculateEstimate(v.priceFactor);
+                  const selected = b.selectedVendorId === v.id;
+                  return `
+                    <div onclick="state.booking.selectedVendorId='${v.id}';renderCustomer()" class="cursor-pointer bg-white rounded-2xl p-3.5 border-2 transition ${selected ? 'border-[#1E6B45] shadow-sm' : 'border-[#E2EAE5]'}">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <div class="text-xs font-bold text-[#1B2A22]">${v.name}</div>
+                          <div class="text-[11px] text-[#5C7065]">${v.pool} • Jemput ±${v.etaPickup}</div>
+                        </div>
+                        <div class="text-right">
+                          <div class="text-sm font-bold text-[#1E6B45]">${fmtRp(est)}</div>
+                          <div class="text-[11px] text-[#B47D2A] font-semibold">★ ${v.rating} (${v.trips} trip)</div>
+                        </div>
+                      </div>
+                      <div class="mt-2 pt-2 border-t border-[#EDF2EE] flex items-center justify-between text-[11px] text-[#5C7065]">
+                        <span>${v.exp}</span>
+                        <span class="font-bold ${selected ? 'text-[#1E6B45]' : 'text-[#8A9D92]'}">${selected ? '✓ Dipilih' : 'Pilih'}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="state.bookStep=2;renderCustomer()" class="py-2.5 rounded-xl border border-[#C6D8CD] bg-white text-xs font-bold">Ubah Detail</button>
+                <button onclick="submitCustomerOrder()" class="py-2.5 rounded-xl sh-green text-white text-xs font-bold shadow">Konfirmasi &amp; Pesan</button>
+              </div>
+            `}
+          </div>
+        `;
+      } else if (state.customerTab === 'track') {
+        const steps = ['Order Dibuat', 'Tarif & Vendor', 'Konfirmasi', 'Pickup & Foto', 'Perjalanan', 'e-POD Selesai'];
+        screen.innerHTML = `
+          <div class="bg-white px-4 py-3 border-b border-[#E2EAE5] flex items-center justify-between sticky top-0 z-10">
+            <div>
+              <div class="text-xs font-bold text-[#1B2A22]">Live Tracking • ${activeOrder.id}</div>
+              <div class="text-[11px] text-[#1E6B45] font-semibold">ETA ${activeOrder.eta}</div>
+            </div>
+            <button onclick="state.podModalOpen=!state.podModalOpen;renderCustomer()" class="px-2.5 py-1.5 rounded-lg sh-soft-blue text-[#3D7098] text-xs font-bold">
+              Dokumen / e-POD
+            </button>
+          </div>
+
+          <!-- Interactive SVG Route Map -->
+          <div class="relative bg-[#DCECE2] h-44 overflow-hidden border-b border-[#C6D8CD]">
+            <svg viewBox="0 0 380 180" class="w-full h-full">
+              <rect width="380" height="180" fill="#E3F0E7"/>
+              <path d="M0 140 Q90 120 170 135 T380 110 L380 180 L0 180 Z" fill="#D2E6D9"/>
+              <path d="M45 130 C110 125, 130 65, 200 72 C260 78, 290 42, 335 46" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+              <path d="M45 130 C110 125, 130 65, 200 72 C260 78, 290 42, 335 46" fill="none" stroke="#1E6B45" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/>
+              <!-- Origin Kebun -->
+              <circle cx="45" cy="130" r="8" fill="#1E6B45"/>
+              <text x="20" y="152" font-size="11" font-weight="700" fill="#1B2A22">Kebun Bandungan</text>
+              <!-- Truck Position -->
+              <g transform="translate(212, 68)">
+                <circle r="15" fill="#1E6B45" opacity="0.2"/>
+                <circle r="9" fill="#D29C4A" stroke="#FFFFFF" stroke-width="2.5"/>
+              </g>
+              <text x="175" y="48" font-size="11" font-weight="700" fill="#1B2A22">Armada CDE (64 km/j)</text>
+              <!-- Destination -->
+              <circle cx="335" cy="46" r="8" fill="#1B2A22"/>
+              <text x="260" y="28" font-size="11" font-weight="700" fill="#1B2A22">Pasar Induk JKT</text>
+            </svg>
+            <div class="absolute bottom-2 left-3 right-3 bg-white/95 backdrop-blur rounded-xl px-3 py-2 flex items-center justify-between text-xs shadow-sm">
+              <span class="font-semibold text-[#1E6B45]">Ventilasi OK • Terpal Terpasang</span>
+              <span class="text-[#5C7065]">${activeOrder.weightKg} kg</span>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-3">
+            <!-- Driver & Chat Bar -->
+            <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-full sh-forest text-white flex items-center justify-center font-bold text-xs shrink-0">SR</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate">${activeOrder.driverName}</div>
+                  <div class="text-[11px] text-[#5C7065] truncate">${activeOrder.vendorName} • ★ 4.9</div>
+                </div>
+              </div>
+              <button onclick="state.chatOpen=!state.chatOpen;renderCustomer()" class="px-3 py-2 rounded-xl sh-green text-white text-xs font-bold shrink-0">
+                ${state.chatOpen ? 'Tutup Chat' : 'Chat Driver'}
+              </button>
+            </div>
+
+            ${state.chatOpen ? `
+              <div class="bg-white rounded-2xl p-3 border border-[#1E6B45] space-y-2">
+                <div class="text-xs font-bold text-[#1E6B45]">Chat dengan Driver</div>
+                <div class="space-y-1.5 max-h-36 overflow-y-auto">
+                  ${state.chatMessages.map(m => `
+                    <div class="flex ${m.from==='customer' ? 'justify-end' : 'justify-start'}">
+                      <div class="max-w-[85%] px-2.5 py-1.5 rounded-xl text-xs ${m.from==='customer' ? 'sh-green text-white' : 'bg-[#F0F5F2] text-[#1B2A22]'}">
+                        <div>${m.text}</div>
+                        <div class="text-[10px] opacity-70 mt-0.5 text-right">${m.time}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="flex gap-1.5 pt-1">
+                  <input id="chatInput" placeholder="Ketik pesan ke driver..." class="flex-1 px-2.5 py-1.5 rounded-xl border border-[#D4E0D8] text-xs" />
+                  <button onclick="sendChat()" class="px-3 py-1.5 rounded-xl sh-green text-white text-xs font-bold">Kirim</button>
+                </div>
+              </div>
+            ` : ''}
+
+            ${state.podModalOpen ? `
+              <div class="bg-white rounded-2xl p-3.5 border-2 border-[#3D7098] space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-[#3D7098]">Dokumen Pengiriman (${activeOrder.id})</span>
+                  <button onclick="state.podModalOpen=false;renderCustomer()" class="text-xs text-[#6B7E73]">Tutup</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs">
+                  <div class="p-2 rounded-lg bg-[#E3F2E9] text-[#1E6B45] font-semibold">✓ DO Digital</div>
+                  <div class="p-2 rounded-lg bg-[#E3F2E9] text-[#1E6B45] font-semibold">✓ Surat Jalan</div>
+                  <div class="p-2 rounded-lg bg-[#E3F2E9] text-[#1E6B45] font-semibold">✓ Foto Pickup Kebun</div>
+                  <div class="p-2 rounded-lg ${activeOrder.docs.epod ? 'bg-[#E3F2E9] text-[#1E6B45]' : 'bg-[#FBF2E2] text-[#9A681E]'} font-semibold">
+                    ${activeOrder.docs.epod ? '✓ e-POD Terverifikasi' : '• Menunggu e-POD'}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- 6-Stage Progress -->
+            <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5]">
+              <div class="text-xs font-bold mb-2.5">Status 6 Tahap Pengiriman</div>
+              <div class="space-y-2">
+                ${steps.map((s, i) => `
+                  <div class="flex items-center gap-2.5 text-xs">
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${i <= activeOrder.stepIndex ? 'sh-green text-white' : 'bg-[#E6EEE9] text-[#7D9186]'}">${i+1}</span>
+                    <span class="${i <= activeOrder.stepIndex ? 'font-semibold text-[#1B2A22]' : 'text-[#8A9D92]'}">${s}</span>
+                    ${i === activeOrder.stepIndex ? '<span class="ml-auto text-[11px] font-bold text-[#1E6B45]">Aktif</span>' : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        screen.innerHTML = `
+          <div class="bg-white px-4 py-3 border-b border-[#E2EAE5] sticky top-0 z-10">
+            <h2 class="text-sm font-bold text-[#1B2A22]">Daftar Pesanan &amp; Rating</h2>
+          </div>
+          <div class="p-4 space-y-3">
+            ${state.orders.map(o => `
+              <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold">${o.id}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+                    o.status==='completed' ? 'sh-soft-green text-[#1E6B45]' :
+                    o.status==='in_transit' ? 'sh-soft-blue text-[#3D7098]' : 'sh-soft-gold text-[#9A681E]'
+                  }">
+                    ${o.status==='completed' ? 'Selesai • e-POD' : o.status==='in_transit' ? 'Dalam Perjalanan' : 'Menunggu Konfirmasi'}
+                  </span>
+                </div>
+                <div class="text-xs font-bold text-[#1B2A22]">${o.commodity}</div>
+                <div class="text-[11px] text-[#5C7065]">${o.pickup} &rarr; ${o.dropoff}</div>
+                <div class="flex items-center justify-between pt-2 border-t border-[#EDF2EE] text-xs">
+                  <span class="font-bold text-[#1E6B45]">${fmtRp(o.sellPrice)}</span>
+                  <span class="text-[11px] text-[#6B7E73]">${o.vehicle}</span>
+                </div>
+                ${o.status === 'completed' ? `
+                  <div class="pt-2 border-t border-[#EDF2EE]">
+                    <div class="text-[11px] font-semibold text-[#5C7065] mb-1">Beri Rating Pengiriman:</div>
+                    <div class="flex items-center gap-1">
+                      ${[1,2,3,4,5].map(star => `
+                        <button onclick="state.ratingGiven=${star};renderCustomer();showToast('Terima kasih! Rating ${star} bintang terkirim.','green')" class="text-base ${star <= state.ratingGiven ? 'text-[#D29C4A]' : 'text-[#D0DBD4]'}">★</button>
+                      `).join('')}
+                      ${state.ratingGiven ? `<span class="text-[11px] text-[#1E6B45] font-semibold ml-1">Terkirim (${state.ratingGiven}/5)</span>` : ''}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      if (!input || !input.value.trim()) return;
+      state.chatMessages.push({ from: 'customer', text: input.value.trim(), time: '14:16' });
+      renderCustomer();
+      showToast('Pesan terkirim ke Driver', 'green');
+    }
+
+    function submitCustomerOrder() {
+      const b = state.booking;
+      const vendor = state.vendors.find(v => v.id === b.selectedVendorId) || state.vendors[0];
+      const fleet = getRecommendedFleet();
+      const sell = calculateEstimate(vendor.priceFactor);
+      const modal = Math.round(sell * 0.82 / 10000) * 10000;
+      const newId = 'SH-2612-' + String(86 + state.orders.length);
+
+      const tags = [];
+      if (b.needs.ventilasi) tags.push('Ventilasi');
+      if (b.needs.terpal) tags.push('Terpal');
+      if (b.needs.pendingin) tags.push('Pendingin');
+      if (b.multiStop) tags.push('Multi-stop');
+
+      state.orders.unshift({
+        id: newId,
+        category: state.customerMode === 'pertanian' ? 'Pertanian' : 'Umum',
+        commodity: `${b.cargoType} (${b.packing})`,
+        customer: 'Kelompok Tani Makmur Bandungan',
+        pickup: b.pickup,
+        dropoff: b.dropoff,
+        distanceKm: 380,
+        weightKg: b.weightKg,
+        vehicle: fleet.name,
+        roadAccess: b.roadAccess === 'tanah' ? 'Jalan Tanah / Kebun' : b.roadAccess === 'desa' ? 'Jalan Desa Sempit' : 'Aspal Utama',
+        tags,
+        status: 'pending_hybrid',
+        stepIndex: 2,
+        vendorName: vendor.name,
+        driverName: 'Menunggu konfirmasi driver',
+        modalPrice: modal,
+        sellPrice: sell,
+        extraCost: b.needs.kuli ? 150000 : 50000,
+        docs: { do: true, suratJalan: false, fotoPickup: false, epod: false, beritaAcara: false },
+        eta: b.schedule === 'sekarang' ? 'Jemput ±35 mnt' : b.scheduleTime
+      });
+
+      state.bookStep = 1;
+      state.customerTab = 'orders';
+      renderAll();
+      showToast(`Order ${newId} berhasil dibuat! Cek di Vendor & Admin Control Tower.`, 'green');
+    }
+
+    // ================= VENDOR / DRIVER RENDER =================
+    function setVendorTab(tab) {
+      state.vendorTab = tab;
+      renderVendor();
+    }
+
+    function acceptVendorOrder(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.status = 'in_transit';
+      o.stepIndex = 3;
+      o.vendorName = 'CV Tani Express Jateng';
+      o.driverName = 'Slamet Riyadi (H 8421 CG)';
+      o.docs.suratJalan = true;
+      state.vendorTab = 'active';
+      state.driverActiveStep = 1;
+      renderAll();
+      showToast(`Tugas ${orderId} diterima! Lanjutkan pickup di kebun.`, 'gold');
+    }
+
+    function advanceDriverStep() {
+      const active = state.orders.find(o => o.status === 'in_transit');
+      if (state.driverActiveStep === 1 && !state.pickupPhotoTaken) {
+        state.pickupPhotoTaken = true;
+        if (active) active.docs.fotoPickup = true;
+        showToast('Foto Pickup & Cek Ventilasi/Terpal tersimpan!', 'green');
+      } else if (state.driverActiveStep < 3) {
+        state.driverActiveStep++;
+        if (active) active.stepIndex = Math.min(5, active.stepIndex + 1);
+      } else {
+        state.epodSigned = true;
+        if (active) {
+          active.status = 'completed';
+          active.stepIndex = 5;
+          active.docs.epod = true;
+          active.docs.beritaAcara = true;
+        }
+        showToast('e-POD & Berita Acara terkirim! Pengiriman selesai.', 'green');
+      }
+      renderAll();
+    }
+
+    function renderVendor() {
+      ['board', 'active', 'fleet'].forEach(t => {
+        const btn = document.getElementById('vtab-' + t);
+        if (!btn) return;
+        btn.className = `vtab-btn flex flex-col items-center gap-0.5 py-1 rounded-xl text-xs font-semibold transition ${
+          state.vendorTab === t ? 'text-[#9A681E] bg-[#FBF2E2]' : 'text-[#5C7065] hover:bg-[#F4F8F5]'
+        }`;
+      });
+
+      const screen = document.getElementById('vendorScreen');
+      const openOrders = state.orders.filter(o => o.status === 'pending_hybrid');
+      const activeJob = state.orders.find(o => o.status === 'in_transit') || state.orders[0];
+
+      if (state.vendorTab === 'board') {
+        screen.innerHTML = `
+          <div class="sh-forest text-white px-4 py-4 rounded-b-3xl space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs text-[#F5CB86] font-semibold">CV Tani Express Jateng</div>
+                <div class="text-sm font-bold">Slamet Riyadi • CDE H 8421 CG</div>
+              </div>
+              <button onclick="state.driverOnline=!state.driverOnline;renderVendor()" class="px-3 py-1.5 rounded-full text-xs font-bold transition ${state.driverOnline ? 'bg-[#1E6B45] text-white' : 'bg-white/15 text-white/70'}">
+                ${state.driverOnline ? '● Online' : '○ Offline'}
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div class="text-white/70 text-[11px]">Pendapatan Minggu Ini</div>
+                <div class="font-bold text-sm mt-0.5">Rp 6.450.000</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2.5">
+                <div class="text-white/70 text-[11px]">Rating Muatan Tani</div>
+                <div class="font-bold text-sm text-[#F5CB86] mt-0.5">★ 4.9 / 5.0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-[#1B2A22]">Bursa Order Wilayah (${openOrders.length})</h3>
+              <span class="text-[11px] text-[#9A681E] font-semibold">Jawa Tengah &amp; Sekitar</span>
+            </div>
+
+            ${openOrders.length === 0 ? `
+              <div class="bg-white rounded-2xl p-5 text-center border border-[#E2EAE5] text-xs text-[#5C7065]">
+                Belum ada order baru di bursa. Buat order baru di tab <strong>1. Customer App</strong> untuk melihatnya masuk ke sini!
+              </div>
+            ` : openOrders.map(o => `
+              <div class="bg-white rounded-2xl p-3.5 border-l-4 border-[#D29C4A] shadow-sm space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold">${o.id}</span>
+                  <span class="text-sm font-bold text-[#1E6B45]">${fmtRp(o.modalPrice)}</span>
+                </div>
+                <div class="text-xs font-bold text-[#1B2A22]">${o.commodity}</div>
+                <div class="text-[11px] text-[#5C7065]">${o.pickup} &rarr; ${o.dropoff}</div>
+                <div class="flex flex-wrap gap-1">
+                  <span class="text-[11px] px-2 py-0.5 rounded-full sh-soft-gold text-[#9A681E] font-semibold">${o.roadAccess}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EDF2EE] text-[#1B2A22]">${o.weightKg} kg</span>
+                  ${o.tags.map(t => `<span class="text-[11px] px-2 py-0.5 rounded-full sh-soft-green text-[#1E6B45]">${t}</span>`).join('')}
+                </div>
+                <button onclick="acceptVendorOrder('${o.id}')" class="w-full py-2.5 rounded-xl sh-gold text-white text-xs font-bold shadow-sm hover:opacity-95 transition">
+                  Terima Penugasan &amp; Mulai Jemput
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.vendorTab === 'active') {
+        const driverSteps = ['Menuju Kebun', 'Foto Pickup & Muat', 'Dalam Perjalanan', 'Serah Terima & e-POD'];
+        screen.innerHTML = `
+          <div class="bg-white px-4 py-3 border-b border-[#E2EAE5] sticky top-0 z-10">
+            <div class="text-xs font-bold text-[#1B2A22]">Eksekusi Tugas • ${activeJob.id}</div>
+            <div class="text-[11px] text-[#5C7065]">${activeJob.commodity}</div>
+          </div>
+
+          <div class="p-4 space-y-3">
+            <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-[#5C7065]">Jemput</span>
+                <span class="font-semibold text-right">${activeJob.pickup}</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-[#5C7065]">Tujuan</span>
+                <span class="font-semibold text-right">${activeJob.dropoff}</span>
+              </div>
+              <div class="flex justify-between text-xs pt-2 border-t border-[#EDF2EE]">
+                <span class="text-[#5C7065]">Akses Jalan</span>
+                <span class="font-bold text-[#9A681E]">${activeJob.roadAccess}</span>
+              </div>
+            </div>
+
+            <!-- Stepper -->
+            <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-2.5">
+              <div class="text-xs font-bold">Checklist Pengiriman Lapangan</div>
+              ${driverSteps.map((st, idx) => `
+                <div class="flex items-center gap-2.5 text-xs">
+                  <span class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] ${idx <= state.driverActiveStep ? 'sh-green text-white' : 'bg-[#E6EEE9] text-[#7D9186]'}">${idx+1}</span>
+                  <span class="${idx === state.driverActiveStep ? 'font-bold text-[#1E6B45]' : idx < state.driverActiveStep ? 'text-[#1B2A22]' : 'text-[#8A9D92]'}">${st}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Interactive Pickup Photo / e-POD Card -->
+            <div class="bg-white rounded-2xl p-3.5 border-2 border-[#1E6B45] space-y-2.5">
+              ${state.driverActiveStep <= 1 ? `
+                <div class="text-xs font-bold text-[#1E6B45]">Wajib: Foto Muatan Pickup &amp; Terpal</div>
+                <div class="rounded-xl border border-dashed border-[#8DB59D] bg-[#F4F8F5] p-4 text-center text-xs text-[#4C5E54]">
+                  ${state.pickupPhotoTaken ? '✓ Foto keranjang alpukat + ventilasi samping terunggah (14:15 WIB)' : 'Ketuk tombol di bawah untuk ambil foto muatan di kebun'}
+                </div>
+              ` : state.driverActiveStep === 2 ? `
+                <div class="text-xs font-bold text-[#3D7098]">Dalam Perjalanan Menuju Tujuan</div>
+                <p class="text-xs text-[#5C7065]">GPS aktif membagikan posisi real-time ke Customer &amp; Admin Sarana Hijau.</p>
+              ` : `
+                <div class="text-xs font-bold text-[#1E6B45]">Formulir e-POD &amp; Konfirmasi Penerima</div>
+                <input placeholder="Nama Penerima di Pasar / Gudang" value="Bpk. Hendra (Lapak Induk B4)" class="w-full px-3 py-2 rounded-xl border border-[#D4E0D8] text-xs" />
+                <input placeholder="Catatan kondisi hasil tani (kesegaran / susut)" value="Buah segar, 0% rusak, berat timbang sesuai" class="w-full px-3 py-2 rounded-xl border border-[#D4E0D8] text-xs" />
+                <div class="p-2.5 rounded-xl bg-[#F4F8F5] border border-[#D4E0D8] text-xs text-center font-semibold text-[#1E6B45]">
+                  ${state.epodSigned ? '✓ Tanda Tangan Digital Penerima Tersimpan' : 'Siap Konfirmasi e-POD Digital'}
+                </div>
+              `}
+              <button onclick="advanceDriverStep()" class="w-full py-2.5 rounded-xl sh-green text-white text-xs font-bold shadow">
+                ${state.driverActiveStep === 1 && !state.pickupPhotoTaken ? 'Unggah Foto Pickup Kebun' :
+                  state.driverActiveStep < 3 ? 'Lanjut ke Tahap Berikutnya →' : 'Terbitkan e-POD & Selesaikan Order'}
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        screen.innerHTML = `
+          <div class="bg-white px-4 py-3 border-b border-[#E2EAE5]">
+            <h2 class="text-sm font-bold text-[#1B2A22]">Armada Terdaftar</h2>
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold">Colt Diesel Engkel (CDE)</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full sh-soft-green text-[#1E6B45] font-bold">Terverifikasi</span>
+              </div>
+              <div class="text-xs text-[#5C7065]">Plat: H 8421 CG • Kapasitas 2.2 Ton</div>
+              <div class="flex flex-wrap gap-1 pt-1">
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EDF2EE]">Bak Ventilasi</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EDF2EE]">Terpal Dobel</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EDF2EE]">Ban Medan Kebun</span>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 border border-[#E2EAE5] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold">Pickup L300 Rak Bibit</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full sh-soft-green text-[#1E6B45] font-bold">Terverifikasi</span>
+              </div>
+              <div class="text-xs text-[#5C7065]">Plat: H 1940 BF • Kapasitas 1.0 Ton</div>
+              <div class="flex flex-wrap gap-1 pt-1">
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EDF2EE]">Jaring Paranet</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#EDF2EE]">Tinggi s/d 2m</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // ================= ADMIN CONTROL TOWER RENDER =================
+    function setAdminTab(tab) {
+      state.adminTab = tab;
+      renderAdmin();
+    }
+
+    function adminAssignVendor(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.status = 'in_transit';
+      o.stepIndex = 3;
+      o.vendorName = 'Mitra Angkut Merapi (Assigned Hybrid)';
+      o.driverName = 'Budi Santoso (AD 8812 KM)';
+      o.docs.suratJalan = true;
+      renderAll();
+      showToast(`Kontrol Hybrid: Admin menugaskan vendor untuk ${orderId}`, 'blue');
+    }
+
+    function verifyVendor(vendorId) {
+      const v = state.vendors.find(x => x.id === vendorId);
+      if (!v) return;
+      v.verified = true;
+      renderAdmin();
+      showToast(`${v.name} berhasil diverifikasi!`, 'green');
+    }
+
+    function renderAdmin() {
+      ['dispatch', 'margin', 'vendors'].forEach(t => {
+        const btn = document.getElementById('atab-' + t);
+        if (!btn) return;
+        btn.className = `atab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          state.adminTab === t ? 'sh-blue text-white shadow-sm' : 'text-[var(--muted-foreground,#5C7065)] hover:bg-[var(--background,#F4F8F5)]'
+        }`;
+      });
+
+      const totalGmv = state.orders.reduce((acc, o) => acc + o.sellPrice, 0);
+      const totalMargin = state.orders.reduce((acc, o) => acc + (o.sellPrice - o.modalPrice - o.extraCost), 0);
+      const avgPct = totalGmv ? ((totalMargin / totalGmv) * 100).toFixed(1) : '0.0';
+      const pendingCount = state.orders.filter(o => o.status === 'pending_hybrid').length;
+
+      document.getElementById('adminKpis').innerHTML = `
+        <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-4">
+          <div class="text-xs text-[var(--muted-foreground,#5C7065)]">Total Order Aktif</div>
+          <div class="text-2xl font-bold mt-1">${state.orders.length}</div>
+          <div class="text-xs text-[#1E6B45] font-semibold mt-1">Pertanian &amp; Umum</div>
+        </div>
+        <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-4">
+          <div class="text-xs text-[var(--muted-foreground,#5C7065)]">Perlu Kontrol Hybrid</div>
+          <div class="text-2xl font-bold mt-1 text-[#B47D2A]">${pendingCount}</div>
+          <div class="text-xs text-[var(--muted-foreground,#5C7065)] mt-1">Verifikasi / assign vendor</div>
+        </div>
+        <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-4">
+          <div class="text-xs text-[var(--muted-foreground,#5C7065)]">Total Nilai Transaksi</div>
+          <div class="text-xl font-bold mt-1">${fmtRp(totalGmv)}</div>
+          <div class="text-xs text-[#3D7098] font-semibold mt-1">Harga jual customer</div>
+        </div>
+        <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-4">
+          <div class="text-xs text-[var(--muted-foreground,#5C7065)]">Estimasi Margin Bersih</div>
+          <div class="text-xl font-bold mt-1 text-[#1E6B45]">${fmtRp(totalMargin)}</div>
+          <div class="text-xs text-[#1E6B45] font-semibold mt-1">Rata-rata ${avgPct}%</div>
+        </div>
+      `;
+
+      const content = document.getElementById('adminContent');
+
+      if (state.adminTab === 'dispatch') {
+        const filtered = state.adminFilter === 'all' ? state.orders : state.orders.filter(o => o.status === state.adminFilter);
+        content.innerHTML = `
+          <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl overflow-hidden">
+            <div class="p-4 border-b border-[var(--border,#DCE6DF)] flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">Monitoring Order &amp; Kelengkapan Dokumen</h3>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                ${[
+                  ['all', 'Semua'],
+                  ['pending_hybrid', 'Perlu Intervensi Hybrid'],
+                  ['in_transit', 'Dalam Perjalanan'],
+                  ['completed', 'Selesai (e-POD)']
+                ].map(([f, lbl]) => `
+                  <button onclick="state.adminFilter='${f}';renderAdmin()" class="px-2.5 py-1 rounded-lg border font-semibold ${state.adminFilter===f ? 'sh-blue text-white border-[#3D7098]' : 'border-[var(--border,#DCE6DF)] text-[var(--muted-foreground,#5C7065)]'}">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[var(--background,#F4F8F5)] text-[var(--muted-foreground,#5C7065)] border-b border-[var(--border,#DCE6DF)]">
+                  <tr>
+                    <th class="p-3 font-semibold">Order &amp; Muatan</th>
+                    <th class="p-3 font-semibold">Rute &amp; Akses</th>
+                    <th class="p-3 font-semibold">Armada &amp; Vendor</th>
+                    <th class="p-3 font-semibold">Dokumen (DO / SJ / Pickup / POD)</th>
+                    <th class="p-3 font-semibold text-right">Aksi Hybrid</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border,#DCE6DF)]">
+                  ${filtered.map(o => `
+                    <tr class="hover:bg-[var(--background,#F4F8F5)]/60">
+                      <td class="p-3">
+                        <div class="font-bold">${o.id}</div>
+                        <div class="text-[var(--muted-foreground,#5C7065)]">${o.commodity}</div>
+                        <div class="mt-1 flex flex-wrap gap-1">
+                          ${o.tags.map(t => `<span class="px-1.5 py-0.5 rounded bg-[#E3F2E9] text-[#1E6B45] text-[11px] font-semibold">${t}</span>`).join('')}
+                        </div>
+                      </td>
+                      <td class="p-3">
+                        <div class="font-medium">${o.pickup}</div>
+                        <div class="text-[var(--muted-foreground,#5C7065)]">&rarr; ${o.dropoff}</div>
+                        <div class="text-[11px] text-[#B47D2A] font-semibold mt-0.5">${o.roadAccess}</div>
+                      </td>
+                      <td class="p-3">
+                        <div class="font-semibold">${o.vehicle}</div>
+                        <div class="text-[var(--muted-foreground,#5C7065)]">${o.vendorName}</div>
+                      </td>
+                      <td class="p-3">
+                        <div class="flex flex-wrap gap-1 text-[11px]">
+                          <span class="px-1.5 py-0.5 rounded ${o.docs.do ? 'bg-[#E3F2E9] text-[#1E6B45]' : 'bg-gray-200 text-gray-600'}">DO</span>
+                          <span class="px-1.5 py-0.5 rounded ${o.docs.suratJalan ? 'bg-[#E3F2E9] text-[#1E6B45]' : 'bg-gray-200 text-gray-600'}">SJ</span>
+                          <span class="px-1.5 py-0.5 rounded ${o.docs.fotoPickup ? 'bg-[#E3F2E9] text-[#1E6B45]' : 'bg-gray-200 text-gray-600'}">Pickup</span>
+                          <span class="px-1.5 py-0.5 rounded ${o.docs.epod ? 'bg-[#E3F2E9] text-[#1E6B45]' : 'bg-gray-200 text-gray-600'}">e-POD</span>
+                        </div>
+                      </td>
+                      <td class="p-3 text-right">
+                        ${o.status === 'pending_hybrid' ? `
+                          <button onclick="adminAssignVendor('${o.id}')" class="px-3 py-1.5 rounded-lg sh-blue text-white font-bold hover:opacity-90">
+                            Assign Vendor
+                          </button>
+                        ` : `
+                          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${o.status==='completed' ? 'bg-[#E3F2E9] text-[#1E6B45]' : 'bg-[#E7F1F8] text-[#3D7098]'}">
+                            ${o.status==='completed' ? 'Selesai' : 'Terpantau'}
+                          </span>
+                        `}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else if (state.adminTab === 'margin') {
+        const simProfit = state.simJual - state.simModal - state.simExtra;
+        const simPct = state.simJual ? ((simProfit / state.simJual) * 100).toFixed(1) : '0.0';
+        content.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-8 bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl overflow-hidden">
+              <div class="p-4 border-b border-[var(--border,#DCE6DF)]">
+                <h3 class="text-sm font-bold">Monitoring Biaya &amp; Margin per Pengiriman</h3>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-[var(--background,#F4F8F5)] text-[var(--muted-foreground,#5C7065)] border-b border-[var(--border,#DCE6DF)]">
+                    <tr>
+                      <th class="p-3">Order</th>
+                      <th class="p-3 text-right">Harga Modal</th>
+                      <th class="p-3 text-right">Biaya Tambahan</th>
+                      <th class="p-3 text-right">Harga Jual</th>
+                      <th class="p-3 text-right">Margin Bersih</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border,#DCE6DF)]">
+                    ${state.orders.map(o => {
+                      const profit = o.sellPrice - o.modalPrice - o.extraCost;
+                      const pct = ((profit / o.sellPrice) * 100).toFixed(1);
+                      return `
+                        <tr>
+                          <td class="p-3">
+                            <div class="font-bold">${o.id}</div>
+                            <div class="text-[var(--muted-foreground,#5C7065)]">${o.commodity}</div>
+                          </td>
+                          <td class="p-3 text-right font-mono">${fmtRp(o.modalPrice)}</td>
+                          <td class="p-3 text-right font-mono text-[#B47D2A]">${fmtRp(o.extraCost)}</td>
+                          <td class="p-3 text-right font-mono font-semibold">${fmtRp(o.sellPrice)}</td>
+                          <td class="p-3 text-right">
+                            <div class="font-bold text-[#1E6B45] font-mono">${fmtRp(profit)}</div>
+                            <div class="text-[11px] text-[#1E6B45]">${pct}%</div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Interactive Margin Simulator -->
+            <div class="lg:col-span-4 bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-4 space-y-3">
+              <h3 class="text-sm font-bold">Simulasi Tarif &amp; Margin</h3>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground,#5C7065)] block mb-1">Harga Modal Vendor (Rp)</label>
+                <input type="number" step="50000" value="${state.simModal}" oninput="state.simModal=Number(this.value);renderAdmin()" class="w-full px-3 py-2 rounded-xl border border-[var(--border,#DCE6DF)] bg-[var(--background,#F4F8F5)] text-xs font-mono" />
+              </div>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground,#5C7065)] block mb-1">Biaya Tambahan (Tol / Kuli / Terpal)</label>
+                <input type="number" step="10000" value="${state.simExtra}" oninput="state.simExtra=Number(this.value);renderAdmin()" class="w-full px-3 py-2 rounded-xl border border-[var(--border,#DCE6DF)] bg-[var(--background,#F4F8F5)] text-xs font-mono" />
+              </div>
+              <div>
+                <label class="text-xs text-[var(--muted-foreground,#5C7065)] block mb-1">Harga Jual ke Customer (Rp)</label>
+                <input type="number" step="50000" value="${state.simJual}" oninput="state.simJual=Number(this.value);renderAdmin()" class="w-full px-3 py-2 rounded-xl border border-[var(--border,#DCE6DF)] bg-[var(--background,#F4F8F5)] text-xs font-mono" />
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#E3F2E9] text-[#1B2A22]">
+                <div class="text-xs font-semibold text-[#1E6B45]">Proyeksi Keuntungan Bersih</div>
+                <div class="text-lg font-bold mt-0.5 font-mono">${fmtRp(simProfit)} (${simPct}%)</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const regions = ['all', 'Jawa Tengah', 'Jawa Barat', 'Jawa Timur'];
+        const list = state.vendorRegionFilter === 'all' ? state.vendors : state.vendors.filter(v => v.region === state.vendorRegionFilter);
+        content.innerHTML = `
+          <div class="bg-[var(--card,#FFFFFF)] border border-[var(--border,#DCE6DF)] rounded-2xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold">Database Vendor per Wilayah &amp; Pool Armada</h3>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                ${regions.map(r => `
+                  <button onclick="state.vendorRegionFilter='${r}';renderAdmin()" class="px-2.5 py-1 rounded-lg border font-semibold ${state.vendorRegionFilter===r ? 'sh-green text-white border-[#1E6B45]' : 'border-[var(--border,#DCE6DF)] text-[var(--muted-foreground,#5C7065)]'}">${r === 'all' ? 'Semua Wilayah' : r}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${list.map(v => `
+                <div class="p-4 rounded-xl bg-[var(--background,#F4F8F5)] border border-[var(--border,#DCE6DF)] flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="text-sm font-bold">${v.name}</div>
+                      <div class="text-xs text-[var(--muted-foreground,#5C7065)]">${v.region} • ${v.pool}</div>
+                    </div>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${v.verified ? 'bg-[#E3F2E9] text-[#1E6B45]' : 'bg-[#FBF2E2] text-[#9A681E]'}">
+                      ${v.verified ? 'Terverifikasi' : 'Menunggu Verifikasi'}
+                    </span>
+                  </div>
+                  <div class="text-xs space-y-1">
+                    <div><span class="text-[var(--muted-foreground,#5C7065)]">Armada:</span> <strong>${v.fleet}</strong></div>
+                    <div><span class="text-[var(--muted-foreground,#5C7065)]">Spesialisasi:</span> ${v.exp} • ★ ${v.rating} (${v.trips} trip)</div>
+                  </div>
+                  ${!v.verified ? `
+                    <button onclick="verifyVendor('${v.id}')" class="w-full py-2 rounded-xl sh-green text-white text-xs font-bold">Verifikasi Mitra Vendor</button>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderCustomer();
+      renderVendor();
+      renderAdmin();
+    }
+
+    // Initialize
+    switchRole('customer');
+  </script>
+</body>
+</html>
