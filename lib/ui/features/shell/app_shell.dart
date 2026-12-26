@@ -59,10 +59,10 @@ class _AppTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logoSubtitle = switch (portalRole) {
-      AppRole.vendor => 'MITRA DRIVER',
-      AppRole.admin => 'CONTROL TOWER',
-      _ => 'AGRI LOGISTICS',
+    final portalLabel = switch (portalRole) {
+      AppRole.vendor => 'Driver',
+      AppRole.admin => 'Admin',
+      _ => null,
     };
 
     return Container(
@@ -70,16 +70,18 @@ class _AppTopBar extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isCompact = constraints.maxWidth < 560;
               return Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  SaranaHijauLogo(
-                    subtitle: logoSubtitle,
-                    markSize: isCompact ? 34 : 38,
+                  Flexible(
+                    child: SaranaHijauLogo(
+                      subtitle: isCompact ? null : portalLabel,
+                      markSize: isCompact ? 26 : 28,
+                    ),
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,

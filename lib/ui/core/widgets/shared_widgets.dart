@@ -707,38 +707,19 @@ class _SignaturePainter extends CustomPainter {
   bool shouldRepaint(covariant _SignaturePainter oldDelegate) => true;
 }
 
-/// Minimalist geometric vector emblem for Sarana Hijau:
-/// Combines an organic leaf silhouette (agriculture) with an upward-right
-/// logistics route arrow and a Harvest Gold precision destination dot.
+/// Clean, flat geometric interlocking-S ribbon monogram for Sarana Hijau.
+/// Intentionally bare (no enclosing box, no gradient, no drop shadow) for a
+/// restrained, timeless brand mark.
 class SaranaHijauMark extends StatelessWidget {
-  const SaranaHijauMark({super.key, this.size = 38});
+  const SaranaHijauMark({super.key, this.size = 28});
 
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF288E5B), Color(0xFF144D31)],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.29),
-        border: Border.all(
-          color: AppColors.accentMintText.withValues(alpha: 0.34),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0A2618).withValues(alpha: 0.32),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
       child: CustomPaint(
         painter: _SaranaHijauMarkPainter(),
       ),
@@ -751,136 +732,86 @@ class _SaranaHijauMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final strokeW = w * 0.165;
 
-    // Organic leaf silhouette curving upward-right
-    final leafPath = Path()
-      ..moveTo(w * 0.25, h * 0.69)
-      ..cubicTo(w * 0.25, h * 0.40, w * 0.44, h * 0.25, w * 0.75, h * 0.25)
-      ..cubicTo(w * 0.75, h * 0.53, w * 0.59, h * 0.72, w * 0.31, h * 0.72)
-      ..close();
-
-    final leafPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.bottomLeft,
-        end: Alignment.topRight,
-        colors: [Color(0xFFD6F3DF), Colors.white],
-      ).createShader(Rect.fromLTWH(0, 0, w, h))
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(leafPath, leafPaint);
-
-    // Negative-space dynamic route vein + forward arrow
-    final routePaint = Paint()
-      ..color = const Color(0xFF155234)
-      ..strokeWidth = w * 0.062
+    final topPaint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = strokeW
       ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
 
-    final routePath = Path()
-      ..moveTo(w * 0.28, h * 0.71)
-      ..quadraticBezierTo(w * 0.47, h * 0.53, w * 0.64, h * 0.36);
-    canvas.drawPath(routePath, routePaint);
+    final bottomPaint = Paint()
+      ..color = const Color(0xFF4CC986)
+      ..strokeWidth = strokeW
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
 
-    final arrowHead = Path()
-      ..moveTo(w * 0.53, h * 0.36)
-      ..lineTo(w * 0.66, h * 0.34)
-      ..lineTo(w * 0.64, h * 0.47);
-    canvas.drawPath(arrowHead, routePaint);
+    // Upper interlocking S-ribbon (pure white)
+    final upper = Path()
+      ..moveTo(w * 0.78, h * 0.22)
+      ..cubicTo(w * 0.44, h * 0.10, w * 0.16, h * 0.24, w * 0.24, h * 0.45)
+      ..cubicTo(w * 0.30, h * 0.58, w * 0.52, h * 0.52, w * 0.64, h * 0.50);
+    canvas.drawPath(upper, topPaint);
 
-    // Harvest Gold precision destination node at leaf apex
-    final dotCenter = Offset(w * 0.75, h * 0.25);
-    canvas.drawCircle(
-      dotCenter,
-      w * 0.088,
-      Paint()..color = const Color(0xFF144D31),
-    );
-    canvas.drawCircle(
-      dotCenter,
-      w * 0.064,
-      Paint()..color = const Color(0xFFE6B35A),
-    );
+    // Lower 180-degree symmetric interlocking S-ribbon (fresh flat emerald)
+    final lower = Path()
+      ..moveTo(w * 0.22, h * 0.78)
+      ..cubicTo(w * 0.56, h * 0.90, w * 0.84, h * 0.76, w * 0.76, h * 0.55)
+      ..cubicTo(w * 0.70, h * 0.42, w * 0.48, h * 0.48, w * 0.36, h * 0.50);
+    canvas.drawPath(lower, bottomPaint);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Complete minimalist brand lockup: geometric vector emblem + dual-weight
-/// editorial wordmark + tracked micro-tagline.
+/// Minimalist horizontal brand lockup: bare geometric monogram + clean wordmark.
 class SaranaHijauLogo extends StatelessWidget {
   const SaranaHijauLogo({
     super.key,
-    this.subtitle = 'AGRI LOGISTICS',
-    this.markSize = 36,
+    this.subtitle,
+    this.markSize = 26,
   });
 
-  final String subtitle;
+  final String? subtitle;
   final double markSize;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SaranaHijauMark(size: markSize),
-        const SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'Sarana ',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.3,
-                      height: 1.05,
-                    ),
-                  ),
-                  TextSpan(
-                    text: 'Hijau',
-                    style: TextStyle(
-                      color: AppColors.accentMintText,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: -0.2,
-                      height: 1.05,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 5,
-                  height: 5,
-                  decoration: const BoxDecoration(
-                    color: AppColors.harvestGold,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  subtitle.toUpperCase(),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.35,
-                    height: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          ],
+        const SizedBox(width: 9),
+        const Text(
+          'Sarana Hijau',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.45,
+            height: 1.0,
+          ),
         ),
+        if (subtitle != null && subtitle!.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          Container(
+            width: 1,
+            height: 13,
+            color: Colors.white.withValues(alpha: 0.22),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            subtitle!,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.68),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.1,
+            ),
+          ),
+        ],
       ],
     );
   }
