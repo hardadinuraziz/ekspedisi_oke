@@ -26,6 +26,7 @@ class _RecipientTrackingViewState extends State<RecipientTrackingView> {
     text: 'Barang diterima lengkap, kondisi segar, berat sesuai',
   );
   String _condition = 'Baik & Lengkap';
+  bool _signed = false;
 
   static const _steps = [
     'Order Dibuat',
@@ -393,6 +394,12 @@ class _RecipientTrackingViewState extends State<RecipientTrackingView> {
                           labelText: 'Catatan Serah Terima / Berita Acara',
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      SignaturePadBox(
+                        height: 110,
+                        onSignatureChanged: (signed) =>
+                            setState(() => _signed = signed),
+                      ),
                       const SizedBox(height: 14),
                       ElevatedButton.icon(
                         onPressed: () {
@@ -401,7 +408,9 @@ class _RecipientTrackingViewState extends State<RecipientTrackingView> {
                             recipientName: _nameCtrl.text.trim().isEmpty
                                 ? 'Penerima Barang'
                                 : _nameCtrl.text.trim(),
-                            conditionNote: _condition,
+                            conditionNote:
+                                '$_condition • ${_noteCtrl.text.trim()}',
+                            signed: _signed,
                           );
                           showAppToast(
                             context,

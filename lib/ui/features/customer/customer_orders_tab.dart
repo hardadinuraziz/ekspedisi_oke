@@ -240,6 +240,109 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
                                   ),
                               ],
                             ),
+                            if (o.status == OrderStatus.pendingHybrid &&
+                                o.bids.isNotEmpty) ...[
+                              const Divider(
+                                height: 18,
+                                color: AppColors.dividerLight,
+                              ),
+                              Text(
+                                'Penawaran Vendor Masuk (${o.bids.length})',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.harvestGoldText,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              ...o.bids.map(
+                                (bid) => Container(
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.mintCanvas,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border:
+                                        Border.all(color: AppColors.cardBorder),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              bid.vendorName,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.forestSlate,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            formatRupiah(bid.offerPrice),
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppColors.primaryLeafGreen,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${bid.vehicle} • ETA ${bid.etaPickup}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.mutedText,
+                                        ),
+                                      ),
+                                      if (bid.note.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          bid.note,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.subtleText,
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 8),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            minimumSize: const Size(0, 34),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                            ),
+                                          ),
+                                          onPressed: () {
+                                            viewModel.acceptVendorBid(
+                                              orderId: o.id,
+                                              bidId: bid.id,
+                                              approvedBy: 'Customer',
+                                            );
+                                            showAppToast(
+                                              context,
+                                              'Penawaran ${bid.vendorName} disetujui! Armada segera menuju lokasi.',
+                                            );
+                                          },
+                                          child:
+                                              const Text('Pilih Penawaran Ini'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (o.status == OrderStatus.completed) ...[
                               const Divider(
                                 height: 18,
@@ -258,14 +361,17 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
                                 children: [
                                   ...List.generate(5, (i) {
                                     final star = i + 1;
-                                    final filled = star <= viewModel.ratingGiven;
+                                    final currentRating = o.rating > 0
+                                        ? o.rating
+                                        : viewModel.ratingGiven;
+                                    final filled = star <= currentRating;
                                     return InkWell(
                                       borderRadius: BorderRadius.circular(8),
                                       onTap: () {
                                         viewModel.setRating(star);
                                         showAppToast(
                                           context,
-                                          'Terima kasih! Rating $star bintang terkirim.',
+                                          'Terima kasih! Rating $star bintang terpilih.',
                                         );
                                       },
                                       child: Padding(
@@ -280,10 +386,11 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
                                       ),
                                     );
                                   }),
-                                  if (viewModel.ratingGiven > 0) ...[
+                                  if (viewModel.ratingGiven > 0 ||
+                                      o.rating > 0) ...[
                                     const SizedBox(width: 6),
                                     Text(
-                                      '(${viewModel.ratingGiven}/5)',
+                                      '(${o.rating > 0 ? o.rating : viewModel.ratingGiven}/5)',
                                       style: const TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w700,
@@ -294,7 +401,8 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              if (viewModel.reviewSubmitted)
+                              if (viewModel.reviewSubmitted ||
+                                  o.reviewNote.isNotEmpty)
                                 Container(
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(10),
@@ -303,7 +411,7 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    '✓ Ulasan Anda: "${viewModel.reviewText.isEmpty ? 'Pengiriman tepat waktu & aman' : viewModel.reviewText}"',
+                                    '✓ Ulasan Anda: "${o.reviewNote.isNotEmpty ? o.reviewNote : (viewModel.reviewText.isEmpty ? 'Pengiriman tepat waktu & aman' : viewModel.reviewText)}"',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -330,7 +438,10 @@ class _CustomerOrdersTabState extends State<CustomerOrdersTab> {
                                         if (viewModel.ratingGiven == 0) {
                                           viewModel.setRating(5);
                                         }
-                                        viewModel.submitReview(_reviewCtrl.text);
+                                        viewModel.submitReview(
+                                          _reviewCtrl.text,
+                                          orderId: o.id,
+                                        );
                                         showAppToast(
                                           context,
                                           'Rating & ulasan pengiriman terkirim!',

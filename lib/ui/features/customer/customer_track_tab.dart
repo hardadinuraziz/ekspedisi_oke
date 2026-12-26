@@ -46,6 +46,95 @@ class _CustomerTrackTabState extends State<CustomerTrackTab> {
     showAppToast(context, 'Pesan terkirim ke Driver');
   }
 
+  Future<void> _showReportIssueDialog(
+    BuildContext context,
+    String orderId,
+  ) async {
+    final descCtrl = TextEditingController();
+    var category = 'Keterlambatan / Rute';
+    const categories = [
+      'Keterlambatan / Rute',
+      'Kondisi Muatan / Ventilasi',
+      'Akses Jalan / Cuaca',
+      'Ketidaksesuaian Armada / Tarif',
+    ];
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return AlertDialog(
+              title: Text(
+                'Laporkan Kendala • $orderId',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: category,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Kategori Kendala',
+                      ),
+                      items: categories
+                          .map(
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setModalState(() => category = v);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: descCtrl,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Jelaskan kendala di lapangan',
+                        hintText: 'Contoh: Truk tertahan banjir di jalan desa...',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (descCtrl.text.trim().isEmpty) return;
+                    widget.viewModel.reportOrderIssue(
+                      orderId: orderId,
+                      reporter: 'Customer • ${widget.viewModel.accountDisplayName}',
+                      category: category,
+                      description: descCtrl.text,
+                    );
+                    Navigator.of(ctx).pop();
+                    showAppToast(
+                      context,
+                      'Kendala dilaporkan ke Admin Control Tower!',
+                      backgroundColor: AppColors.harvestGoldDark,
+                    );
+                  },
+                  child: const Text('Kirim Laporan'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    descCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = widget.viewModel;
@@ -422,13 +511,47 @@ class _CustomerTrackTabState extends State<CustomerTrackTab> {
                                 : 'Menunggu e-POD',
                             ready: order.docs.epod,
                           ),
+                          _DocChip(
+                            label: 'Berita Acara',
+                            ready: order.docs.beritaAcara,
+                          ),
                         ],
                       ),
+                      if (order.pickupPhotoLabel.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Bukti Pickup: ${order.pickupPhotoLabel}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.mutedText,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => _showReportIssueDialog(context, order.id),
+                  icon: const Icon(
+                    Icons.report_problem_outlined,
+                    size: 16,
+                    color: AppColors.harvestGoldDark,
+                  ),
+                  label: const Text(
+                    'Laporkan Kendala ke Admin',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.harvestGoldDark,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
 
               // 6-Stage Timeline Card
               Card(

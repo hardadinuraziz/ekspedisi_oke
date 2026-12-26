@@ -61,6 +61,7 @@ class AdminView extends StatelessWidget {
                     ),
                     child: Wrap(
                       spacing: 4,
+                      runSpacing: 4,
                       children: [
                         _AdminSubTab(
                           label: 'Order & Hybrid Dispatch',
@@ -73,9 +74,16 @@ class AdminView extends StatelessWidget {
                           onTap: () => viewModel.setAdminTab(1),
                         ),
                         _AdminSubTab(
-                          label: 'Database Vendor Wilayah',
+                          label: 'Vendor & Pengguna',
                           selected: viewModel.adminTabIndex == 2,
                           onTap: () => viewModel.setAdminTab(2),
+                        ),
+                        _AdminSubTab(
+                          label: viewModel.openIssuesCount > 0
+                              ? 'Kendala (${viewModel.openIssuesCount}) & Master'
+                              : 'Kendala & Master Data',
+                          selected: viewModel.adminTabIndex == 3,
+                          onTap: () => viewModel.setAdminTab(3),
                         ),
                       ],
                     ),
@@ -106,7 +114,8 @@ class AdminView extends StatelessWidget {
                         label: 'Perlu Kontrol Hybrid',
                         value: '${viewModel.pendingHybridCount}',
                         valueColor: AppColors.harvestGoldDark,
-                        caption: 'Verifikasi / assign vendor',
+                        caption:
+                            '${viewModel.openIssuesCount} kendala terbuka',
                       ),
                       _KpiCard(
                         label: 'Total Nilai Transaksi',
@@ -130,8 +139,11 @@ class AdminView extends StatelessWidget {
 
               // Main Admin Tab Content
               if (viewModel.adminTabIndex == 0) _buildDispatchSection(context),
-              if (viewModel.adminTabIndex == 1) _buildMarginSection(),
-              if (viewModel.adminTabIndex == 2) _buildVendorsSection(context),
+              if (viewModel.adminTabIndex == 1) _buildMarginSection(context),
+              if (viewModel.adminTabIndex == 2)
+                _buildVendorsAndUsersSection(context),
+              if (viewModel.adminTabIndex == 3)
+                _buildIssuesAndMasterDataSection(context),
             ],
           ),
         ),
@@ -139,6 +151,7 @@ class AdminView extends StatelessWidget {
     );
   }
 
+  // ================= TAB 0: ORDER & HYBRID DISPATCH =================
   Widget _buildDispatchSection(BuildContext context) {
     final orders = viewModel.filteredAdminOrders;
 
@@ -212,141 +225,225 @@ class AdminView extends StatelessWidget {
               final o = orders[index];
               return Padding(
                 padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      width: 240,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            o.id,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            o.commodity,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.mutedText,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 4,
-                            runSpacing: 4,
-                            children: o.tags
-                                .map(
-                                  (t) => StatusPill(
-                                    label: t,
-                                    backgroundColor: AppColors.softGreen,
-                                    textColor: AppColors.primaryLeafGreen,
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 220,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            o.pickup,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            '→ ${o.dropoff}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.mutedText,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            o.roadAccess,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.harvestGoldDark,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 200,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            o.vehicle,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            o.vendorName,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.mutedText,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     Wrap(
-                      spacing: 4,
-                      runSpacing: 4,
+                      spacing: 16,
+                      runSpacing: 12,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _MiniDocBadge(label: 'DO', ready: o.docs.doReady),
-                        _MiniDocBadge(label: 'SJ', ready: o.docs.suratJalan),
-                        _MiniDocBadge(
-                          label: 'Pickup',
-                          ready: o.docs.fotoPickup,
+                        SizedBox(
+                          width: 240,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${o.id} • ${o.category}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                o.commodity,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.mutedText,
+                                ),
+                              ),
+                              Text(
+                                '${o.quantity} ${o.quantityUnit} • ${o.weightKg} kg • ${o.volumeM3.toStringAsFixed(1)} m³',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.subtleText,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 4,
+                                children: o.tags
+                                    .map(
+                                      (t) => StatusPill(
+                                        label: t,
+                                        backgroundColor: AppColors.softGreen,
+                                        textColor: AppColors.primaryLeafGreen,
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ],
+                          ),
                         ),
-                        _MiniDocBadge(label: 'e-POD', ready: o.docs.epod),
+                        SizedBox(
+                          width: 220,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                o.pickup,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                '→ ${o.dropoff}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.mutedText,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                o.roadAccess,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.harvestGoldDark,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(
+                          width: 200,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                o.vehicle,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                o.vendorName,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.mutedText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Slide 8: All 5 delivery documents including Berita Acara (BA)
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            _MiniDocBadge(label: 'DO', ready: o.docs.doReady),
+                            _MiniDocBadge(
+                              label: 'SJ',
+                              ready: o.docs.suratJalan,
+                            ),
+                            _MiniDocBadge(
+                              label: 'Pickup',
+                              ready: o.docs.fotoPickup,
+                            ),
+                            _MiniDocBadge(label: 'e-POD', ready: o.docs.epod),
+                            _MiniDocBadge(
+                              label: 'BA',
+                              ready: o.docs.beritaAcara,
+                            ),
+                          ],
+                        ),
+                        if (o.status == OrderStatus.pendingHybrid)
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.controlSlateBlue,
+                            ),
+                            onPressed: () =>
+                                _showHybridAssignDialog(context, o),
+                            child: const Text('Assign / Override'),
+                          )
+                        else
+                          StatusPill(
+                            label: o.status == OrderStatus.completed
+                                ? 'Selesai'
+                                : 'Terpantau',
+                            backgroundColor: o.status == OrderStatus.completed
+                                ? AppColors.softGreen
+                                : AppColors.softBlue,
+                            textColor: o.status == OrderStatus.completed
+                                ? AppColors.primaryLeafGreen
+                                : AppColors.controlSlateBlue,
+                          ),
                       ],
                     ),
-                    if (o.status == OrderStatus.pendingHybrid)
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.controlSlateBlue,
+                    // Show incoming vendor bids so Admin can approve under Hybrid control
+                    if (o.status == OrderStatus.pendingHybrid &&
+                        o.bids.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.mintCanvas,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.cardBorder),
                         ),
-                        onPressed: () {
-                          viewModel.adminAssignVendor(o.id);
-                          showAppToast(
-                            context,
-                            'Kontrol Hybrid: Admin menugaskan vendor untuk ${o.id}',
-                            backgroundColor: AppColors.controlSlateBlue,
-                          );
-                        },
-                        child: const Text('Assign Vendor'),
-                      )
-                    else
-                      StatusPill(
-                        label: o.status == OrderStatus.completed
-                            ? 'Selesai'
-                            : 'Terpantau',
-                        backgroundColor: o.status == OrderStatus.completed
-                            ? AppColors.softGreen
-                            : AppColors.softBlue,
-                        textColor: o.status == OrderStatus.completed
-                            ? AppColors.primaryLeafGreen
-                            : AppColors.controlSlateBlue,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Penawaran Vendor Masuk (${o.bids.length}) — Kontrol Hybrid',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.controlSlateBlue,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            ...o.bids.map(
+                              (bid) => Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 10,
+                                  runSpacing: 6,
+                                  children: [
+                                    Text(
+                                      '${bid.vendorName} • ${bid.vehicle} • ${formatRupiah(bid.offerPrice)} (ETA ${bid.etaPickup})',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.forestSlate,
+                                      ),
+                                    ),
+                                    OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size(0, 32),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        viewModel.acceptVendorBid(
+                                          orderId: o.id,
+                                          bidId: bid.id,
+                                          approvedBy: 'Admin Hybrid',
+                                        );
+                                        showAppToast(
+                                          context,
+                                          'Admin menyetujui bid ${bid.vendorName} untuk ${o.id}',
+                                          backgroundColor:
+                                              AppColors.controlSlateBlue,
+                                        );
+                                      },
+                                      child: const Text('Setujui Bid'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                    ],
                   ],
                 ),
               );
@@ -357,11 +454,115 @@ class AdminView extends StatelessWidget {
     );
   }
 
-  Widget _buildMarginSection() {
+  Future<void> _showHybridAssignDialog(
+    BuildContext context,
+    ShipmentOrder order,
+  ) async {
+    var selectedVendorId = viewModel.vendors.first.id;
+    final driverCtrl = TextEditingController(text: 'Budi Santoso (AD 8812 KM)');
+    final vehicleCtrl = TextEditingController(text: order.vehicle);
+    final noteCtrl = TextEditingController(
+      text: 'Prioritas akses kebun & pengawalan khusus',
+    );
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text(
+            'Kontrol Hybrid • ${order.id}',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedVendorId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Pilih Vendor Mitra',
+                  ),
+                  items: viewModel.vendors
+                      .map(
+                        (v) => DropdownMenuItem(
+                          value: v.id,
+                          child: Text(
+                            '${v.name} (${v.region})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => selectedVendorId = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: driverCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Driver & Plat Nomor',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: vehicleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Override Armada (Opsional)',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: noteCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan Pengecualian Hybrid',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.controlSlateBlue,
+              ),
+              onPressed: () {
+                viewModel.adminAssignVendor(
+                  order.id,
+                  vendorId: selectedVendorId,
+                  driverName: driverCtrl.text,
+                  vehicleOverride: vehicleCtrl.text,
+                  exceptionNote: noteCtrl.text,
+                );
+                Navigator.of(ctx).pop();
+                showAppToast(
+                  context,
+                  'Kontrol Hybrid: Vendor berhasil ditugaskan untuk ${order.id}!',
+                  backgroundColor: AppColors.controlSlateBlue,
+                );
+              },
+              child: const Text('Tugaskan Vendor'),
+            ),
+          ],
+        ),
+      ),
+    );
+    driverCtrl.dispose();
+    vehicleCtrl.dispose();
+    noteCtrl.dispose();
+  }
+
+  // ================= TAB 1: BIAYA & MARGIN =================
+  Widget _buildMarginSection(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 860;
-        final tableCard = _buildMarginTableCard();
+        final tableCard = _buildMarginTableCard(context);
         final simulatorCard = _buildMarginSimulatorCard();
 
         if (!isWide) {
@@ -387,7 +588,7 @@ class AdminView extends StatelessWidget {
     );
   }
 
-  Widget _buildMarginTableCard() {
+  Widget _buildMarginTableCard(BuildContext context) {
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -395,7 +596,7 @@ class AdminView extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Monitoring Biaya & Margin per Pengiriman',
+              'Monitoring & Edit Biaya Margin per Pengiriman',
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -414,6 +615,7 @@ class AdminView extends StatelessWidget {
                 DataColumn(label: Text('Biaya Tambahan'), numeric: true),
                 DataColumn(label: Text('Harga Jual'), numeric: true),
                 DataColumn(label: Text('Margin Bersih'), numeric: true),
+                DataColumn(label: Text('Aksi')),
               ],
               rows: viewModel.orders
                   .map(
@@ -478,6 +680,13 @@ class AdminView extends StatelessWidget {
                             ],
                           ),
                         ),
+                        DataCell(
+                          TextButton(
+                            onPressed: () =>
+                                _showEditOrderFinancialsDialog(context, o),
+                            child: const Text('Edit'),
+                          ),
+                        ),
                       ],
                     ),
                   )
@@ -487,6 +696,80 @@ class AdminView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showEditOrderFinancialsDialog(
+    BuildContext context,
+    ShipmentOrder order,
+  ) async {
+    final modalCtrl = TextEditingController(text: order.modalPrice.toString());
+    final extraCtrl = TextEditingController(text: order.extraCost.toString());
+    final sellCtrl = TextEditingController(text: order.sellPrice.toString());
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Edit Biaya & Margin • ${order.id}',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: modalCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Harga Modal Vendor (Rp)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: extraCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Biaya Tambahan (Tol/Kuli/Terpal)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: sellCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Harga Jual Customer (Rp)',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final m = int.tryParse(modalCtrl.text.trim()) ?? order.modalPrice;
+              final e = int.tryParse(extraCtrl.text.trim()) ?? order.extraCost;
+              final s = int.tryParse(sellCtrl.text.trim()) ?? order.sellPrice;
+              viewModel.adminUpdateOrderFinancials(
+                orderId: order.id,
+                modalPrice: m,
+                extraCost: e,
+                sellPrice: s,
+              );
+              Navigator.of(ctx).pop();
+              showAppToast(context, 'Biaya & margin ${order.id} diperbarui!');
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    modalCtrl.dispose();
+    extraCtrl.dispose();
+    sellCtrl.dispose();
   }
 
   Widget _buildMarginSimulatorCard() {
@@ -580,29 +863,42 @@ class AdminView extends StatelessWidget {
     );
   }
 
-  Widget _buildVendorsSection(BuildContext context) {
+  // ================= TAB 2: DATABASE VENDOR & VERIFIKASI PENGGUNA =================
+  Widget _buildVendorsAndUsersSection(BuildContext context) {
     final vendors = viewModel.filteredVendors;
+    final users = viewModel.userAccounts;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 10,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Database Vendor per Wilayah & Pool Armada',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.forestSlate,
-                  ),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    const Text(
+                      'Database Vendor per Wilayah, Pool & Jangkauan',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.forestSlate,
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _showAddVendorDialog(context),
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: const Text('Tambah Vendor'),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -617,113 +913,816 @@ class AdminView extends StatelessWidget {
                       )
                       .toList(),
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isTwoCol = constraints.maxWidth >= 680;
-                return Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: vendors.map((v) {
-                    return SizedBox(
-                      width: isTwoCol
-                          ? (constraints.maxWidth - 12) / 2
-                          : constraints.maxWidth,
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.mintCanvas,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.cardBorder),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                const SizedBox(height: 14),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isTwoCol = constraints.maxWidth >= 680;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: vendors.map((v) {
+                        return SizedBox(
+                          width: isTwoCol
+                              ? (constraints.maxWidth - 12) / 2
+                              : constraints.maxWidth,
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.mintCanvas,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.cardBorder),
+                            ),
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        v.name,
-                                        style: const TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            v.name,
+                                            style: const TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${v.region} • ${v.pool}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.mutedText,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      Text(
-                                        '${v.region} • ${v.pool}',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.mutedText,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
+                                    StatusPill(
+                                      label: v.verified
+                                          ? 'Terverifikasi'
+                                          : 'Menunggu Verifikasi',
+                                      backgroundColor: v.verified
+                                          ? AppColors.softGreen
+                                          : AppColors.softGold,
+                                      textColor: v.verified
+                                          ? AppColors.primaryLeafGreen
+                                          : AppColors.harvestGoldText,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Armada: ${v.fleet}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                StatusPill(
-                                  label: v.verified
-                                      ? 'Terverifikasi'
-                                      : 'Menunggu Verifikasi',
-                                  backgroundColor: v.verified
-                                      ? AppColors.softGreen
-                                      : AppColors.softGold,
-                                  textColor: v.verified
-                                      ? AppColors.primaryLeafGreen
-                                      : AppColors.harvestGoldText,
+                                Text(
+                                  'Jangkauan: ${v.coverageArea}',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.controlSlateBlue,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Spesialisasi: ${v.specialization} • ★ ${v.rating} (${v.trips} trip)',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.mutedText,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  children: [
+                                    OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size(0, 34),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        viewModel
+                                            .toggleVendorAvailability(v.id);
+                                      },
+                                      child: Text(
+                                        v.available
+                                            ? '● Tersedia'
+                                            : '○ Penuh',
+                                      ),
+                                    ),
+                                    if (!v.verified)
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          minimumSize: const Size(0, 34),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          viewModel.verifyVendor(v.id);
+                                          showAppToast(
+                                            context,
+                                            'Vendor ${v.name} berhasil diverifikasi!',
+                                          );
+                                        },
+                                        child: const Text('Verifikasi Mitra'),
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
+                          ),
+                        );
+                      }).toList(),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Slide 4: Verifikasi Pengguna (Customer & Driver)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Verifikasi Pengguna (Customer & Mitra Driver)',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.forestSlate,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...users.map(
+                  (u) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.mintCanvas,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              'Armada: ${v.fleet}',
+                              u.name,
                               style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 2),
                             Text(
-                              'Spesialisasi: ${v.specialization} • ★ ${v.rating} (${v.trips} trip)',
+                              '${u.email} • ${u.role.toUpperCase()} • ${u.region}',
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 color: AppColors.mutedText,
                               ),
                             ),
-                            if (!v.verified) ...[
-                              const SizedBox(height: 10),
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    viewModel.verifyVendor(v.id);
-                                    showAppToast(
-                                      context,
-                                      '${v.name} berhasil diverifikasi!',
-                                    );
-                                  },
-                                  child: const Text('Verifikasi Mitra Vendor'),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
-                      ),
-                    );
-                  }).toList(),
+                        if (u.verified)
+                          const StatusPill(
+                            label: 'Terverifikasi',
+                            backgroundColor: AppColors.softGreen,
+                            textColor: AppColors.primaryLeafGreen,
+                          )
+                        else
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(0, 34),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                            ),
+                            onPressed: () {
+                              viewModel.verifyUserAccount(u.uid);
+                              showAppToast(
+                                context,
+                                'Akun ${u.name} telah diverifikasi!',
+                              );
+                            },
+                            child: const Text('Verifikasi Akun'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showAddVendorDialog(BuildContext context) async {
+    final nameCtrl = TextEditingController();
+    final poolCtrl = TextEditingController();
+    final coverageCtrl = TextEditingController(
+      text: 'Lintas Provinsi (hingga 450 km)',
+    );
+    final fleetCtrl = TextEditingController(text: 'CDE Berventilasi, CDD');
+    final specCtrl = TextEditingController(text: 'Hasil Kebun & Bibit');
+    var region = 'Jawa Tengah';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text(
+            'Tambah Vendor Wilayah Baru',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Nama Vendor'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: region,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Wilayah'),
+                  items: const ['Jawa Tengah', 'Jawa Barat', 'Jawa Timur']
+                      .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => region = v);
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: poolCtrl,
+                  decoration: const InputDecoration(labelText: 'Lokasi Pool'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: coverageCtrl,
+                  decoration:
+                      const InputDecoration(labelText: 'Jangkauan Rute'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: fleetCtrl,
+                  decoration: const InputDecoration(labelText: 'Jenis Armada'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: specCtrl,
+                  decoration: const InputDecoration(labelText: 'Spesialisasi'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (nameCtrl.text.trim().isEmpty) return;
+                viewModel.addVendor(
+                  VendorPartner(
+                    id: 'v${viewModel.vendors.length + 1}',
+                    name: nameCtrl.text.trim(),
+                    region: region,
+                    pool: poolCtrl.text.trim().isEmpty
+                        ? 'Pool $region'
+                        : poolCtrl.text.trim(),
+                    fleet: fleetCtrl.text.trim(),
+                    rating: 4.8,
+                    trips: 1,
+                    specialization: specCtrl.text.trim(),
+                    priceFactor: 1.0,
+                    etaPickup: '45 mnt',
+                    verified: true,
+                    coverageArea: coverageCtrl.text.trim(),
+                    available: true,
+                  ),
+                );
+                Navigator.of(ctx).pop();
+                showAppToast(
+                  context,
+                  'Vendor ${nameCtrl.text.trim()} ditambahkan!',
                 );
               },
+              child: const Text('Simpan Vendor'),
             ),
           ],
         ),
       ),
     );
+    nameCtrl.dispose();
+    poolCtrl.dispose();
+    coverageCtrl.dispose();
+    fleetCtrl.dispose();
+    specCtrl.dispose();
+  }
+
+  // ================= TAB 3: KENDALA & MASTER DATA (Slide 4 & Slide 10 Fase 2) =================
+  Widget _buildIssuesAndMasterDataSection(BuildContext context) {
+    final issues = viewModel.issues;
+    final vehicles = viewModel.vehicleCatalogList;
+    final commodities = viewModel.commodities;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Operational Issues / Disputes (Slide 4: Menangani kendala)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Penanganan Kendala Operasional',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.forestSlate,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (issues.isEmpty)
+                  const Text(
+                    'Tidak ada kendala operasional saat ini.',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.mutedText),
+                  )
+                else
+                  ...issues.map(
+                    (iss) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.mintCanvas,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: iss.status == 'open'
+                              ? AppColors.harvestGold
+                              : AppColors.cardBorder,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${iss.id} • ${iss.orderId} • ${iss.category}',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              StatusPill(
+                                label: iss.status == 'open'
+                                    ? 'Terbuka'
+                                    : 'Selesai',
+                                backgroundColor: iss.status == 'open'
+                                    ? AppColors.softGold
+                                    : AppColors.softGreen,
+                                textColor: iss.status == 'open'
+                                    ? AppColors.harvestGoldText
+                                    : AppColors.primaryLeafGreen,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Pelapor: ${iss.reporter} (${iss.createdAtLabel})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.subtleText,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            iss.description,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.forestSlate,
+                            ),
+                          ),
+                          if (iss.resolutionNote.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'Tindakan Admin: ${iss.resolutionNote}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primaryLeafGreen,
+                              ),
+                            ),
+                          ],
+                          if (iss.status == 'open') ...[
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.controlSlateBlue,
+                                  minimumSize: const Size(0, 34),
+                                ),
+                                onPressed: () =>
+                                    _showResolveIssueDialog(context, iss),
+                                child: const Text('Selesaikan Kendala'),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // 2. Master Tarif & Armada (Slide 4 & Slide 10 Fase 2)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Master Data Armada & Matriks Tarif',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.forestSlate,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ...vehicles.map(
+                  (v) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.mintCanvas,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${v.name} (Maks ${v.maxWeightKg} kg • ${v.maxVolumeM3} m³)',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Dasar ${formatRupiah(v.baseFare)} • ${formatRupiah(v.perKmRate)}/km • Seharian ${formatRupiah(v.fullDayFare)}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.mutedText,
+                              ),
+                            ),
+                          ],
+                        ),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 34),
+                          ),
+                          onPressed: () =>
+                              _showEditVehicleTariffDialog(context, v),
+                          child: const Text('Edit Tarif'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // 3. Master Jenis Barang (Slide 10 Fase 2)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    const Text(
+                      'Master Katalog Jenis Barang (Pertanian & Umum)',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.forestSlate,
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _showAddCommodityDialog(context),
+                      icon: const Icon(Icons.add_rounded, size: 17),
+                      label: const Text('Tambah Jenis Barang'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: commodities
+                      .map(
+                        (c) => Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.mintCanvas,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.cardBorder),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    c.name,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  StatusPill(
+                                    label: c.category,
+                                    backgroundColor: c.category == 'Pertanian'
+                                        ? AppColors.softGreen
+                                        : AppColors.softBlue,
+                                    textColor: c.category == 'Pertanian'
+                                        ? AppColors.primaryLeafGreen
+                                        : AppColors.controlSlateBlue,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${c.defaultCondition.label} • ${c.defaultPacking}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.mutedText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showResolveIssueDialog(
+    BuildContext context,
+    OrderIssue issue,
+  ) async {
+    final noteCtrl = TextEditingController(
+      text: 'Koordinasi terpal ekstra & penyesuaian ETA selesai.',
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Selesaikan Kendala • ${issue.id}',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        content: TextField(
+          controller: noteCtrl,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Catatan Penanganan / Solusi Admin',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              viewModel.resolveOrderIssue(issue.id, noteCtrl.text);
+              Navigator.of(ctx).pop();
+              showAppToast(context, 'Kendala ${issue.id} ditandai selesai!');
+            },
+            child: const Text('Simpan & Tutup'),
+          ),
+        ],
+      ),
+    );
+    noteCtrl.dispose();
+  }
+
+  Future<void> _showEditVehicleTariffDialog(
+    BuildContext context,
+    VehicleCatalogItem vehicle,
+  ) async {
+    final baseCtrl = TextEditingController(text: vehicle.baseFare.toString());
+    final kmCtrl = TextEditingController(text: vehicle.perKmRate.toString());
+    final dayCtrl = TextEditingController(text: vehicle.fullDayFare.toString());
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'Edit Tarif • ${vehicle.shortName}',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: baseCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Tarif Dasar (Rp)'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: kmCtrl,
+                keyboardType: TextInputType.number,
+                decoration:
+                    const InputDecoration(labelText: 'Tarif per Km (Rp)'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: dayCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Tarif Sewa Seharian (Rp)',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              viewModel.saveVehicleTariff(
+                vehicle.copyWith(
+                  baseFare:
+                      int.tryParse(baseCtrl.text.trim()) ?? vehicle.baseFare,
+                  perKmRate:
+                      int.tryParse(kmCtrl.text.trim()) ?? vehicle.perKmRate,
+                  fullDayFare:
+                      int.tryParse(dayCtrl.text.trim()) ?? vehicle.fullDayFare,
+                ),
+              );
+              Navigator.of(ctx).pop();
+              showAppToast(
+                context,
+                'Tarif ${vehicle.shortName} berhasil diperbarui!',
+              );
+            },
+            child: const Text('Simpan Tarif'),
+          ),
+        ],
+      ),
+    );
+    baseCtrl.dispose();
+    kmCtrl.dispose();
+    dayCtrl.dispose();
+  }
+
+  Future<void> _showAddCommodityDialog(BuildContext context) async {
+    final nameCtrl = TextEditingController();
+    final packCtrl = TextEditingController(text: 'Keranjang Plastik');
+    var category = 'Pertanian';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text(
+            'Tambah Jenis Barang',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Nama Komoditas / Jenis Barang',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: category,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Kategori'),
+                  items: const ['Pertanian', 'Umum']
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => category = v);
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: packCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Default Packing',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (nameCtrl.text.trim().isEmpty) return;
+                viewModel.addCommodity(
+                  CommodityCatalogItem(
+                    id: 'c${viewModel.commodities.length + 1}',
+                    name: nameCtrl.text.trim(),
+                    category: category,
+                    defaultCondition: category == 'Pertanian'
+                        ? CargoCondition.segar
+                        : CargoCondition.kering,
+                    defaultPacking: packCtrl.text.trim(),
+                    handlingHint: 'Sesuai standar Sarana Hijau',
+                  ),
+                );
+                Navigator.of(ctx).pop();
+                showAppToast(
+                  context,
+                  'Jenis barang ${nameCtrl.text.trim()} ditambahkan!',
+                );
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    packCtrl.dispose();
   }
 }
 
@@ -781,14 +1780,18 @@ class _KpiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
               label,
-              style: const TextStyle(fontSize: 12, color: AppColors.mutedText),
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.mutedText,
+              ),
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
@@ -808,7 +1811,7 @@ class _KpiCard extends StatelessWidget {
             Text(
               caption,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: captionColor,
               ),
@@ -837,13 +1840,13 @@ class _FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(999),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? activeColor : Colors.white,
-          borderRadius: BorderRadius.circular(8),
+          color: selected ? activeColor : AppColors.mintCanvas,
+          borderRadius: BorderRadius.circular(999),
           border: Border.all(
             color: selected ? activeColor : AppColors.cardBorder,
           ),
@@ -851,7 +1854,7 @@ class _FilterPill extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: FontWeight.w700,
             color: selected ? Colors.white : AppColors.mutedText,
           ),
@@ -870,17 +1873,17 @@ class _MiniDocBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: ready ? AppColors.softGreen : const Color(0xFFE5E7EB),
+        color: ready ? AppColors.softGreen : const Color(0xFFF3F6F4),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        label,
+        '${ready ? '✓ ' : ''}$label',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 10.5,
           fontWeight: FontWeight.w700,
-          color: ready ? AppColors.primaryLeafGreen : const Color(0xFF6B7280),
+          color: ready ? AppColors.primaryLeafGreen : AppColors.subtleText,
         ),
       ),
     );

@@ -424,15 +424,52 @@ class _CustomerHomeTabState extends State<CustomerHomeTab> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.softGold,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppColors.harvestGold.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 15,
+                            color: AppColors.harvestGoldText,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              vm.recommendationReason,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.harvestGoldText,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     SizedBox(
                       height: 172,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        itemCount: AppViewModel.vehicleCatalog.length,
+                        itemCount: vm.vehicleCatalogList.length,
                         separatorBuilder: (_, _) => const SizedBox(width: 10),
                         itemBuilder: (context, index) {
-                          final v = AppViewModel.vehicleCatalog[index];
+                          final v = vm.vehicleCatalogList[index];
                           final selected = b.selectedVehicleId == v.id;
                           final isRecommended = recommended.id == v.id;
                           final est = vm.calculatePriceBreakdown(vehicle: v);

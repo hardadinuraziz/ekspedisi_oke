@@ -491,3 +491,147 @@ class _MapControlButton extends StatelessWidget {
     );
   }
 }
+
+/// Interactive touch/mouse digital signature pad for e-POD confirmation (Slide 3, 5, 7, 8).
+class SignaturePadBox extends StatefulWidget {
+  const SignaturePadBox({
+    super.key,
+    required this.onSignatureChanged,
+    this.height = 120,
+  });
+
+  final ValueChanged<bool> onSignatureChanged;
+  final double height;
+
+  @override
+  State<SignaturePadBox> createState() => _SignaturePadBoxState();
+}
+
+class _SignaturePadBoxState extends State<SignaturePadBox> {
+  final List<List<Offset>> _strokes = [];
+
+  bool get _hasStrokes => _strokes.any((s) => s.length >= 2);
+
+  void _clear() {
+    setState(() => _strokes.clear());
+    widget.onSignatureChanged(false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                _hasStrokes
+                    ? '✓ Tanda Tangan Digital Terekam'
+                    : 'Tanda Tangan Penerima (Gores di kotak)',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: _hasStrokes
+                      ? AppColors.primaryLeafGreen
+                      : AppColors.mutedText,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (_hasStrokes)
+              InkWell(
+                onTap: _clear,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text(
+                    'Hapus',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.harvestGoldDark,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Container(
+          height: widget.height,
+          decoration: BoxDecoration(
+            color: AppColors.mintCanvas,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _hasStrokes
+                  ? AppColors.primaryLeafGreen
+                  : AppColors.inputBorder,
+              width: _hasStrokes ? 1.5 : 1,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(11),
+            child: GestureDetector(
+              onPanStart: (details) {
+                setState(() {
+                  _strokes.add([details.localPosition]);
+                });
+              },
+              onPanUpdate: (details) {
+                if (_strokes.isEmpty) return;
+                setState(() {
+                  _strokes.last.add(details.localPosition);
+                });
+                widget.onSignatureChanged(_hasStrokes);
+              },
+              child: CustomPaint(
+                painter: _SignaturePainter(_strokes),
+                child: _hasStrokes
+                    ? const SizedBox.expand()
+                    : const Center(
+                        child: Text(
+                          'Tanda tangan di sini',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.subtleText,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SignaturePainter extends CustomPainter {
+  const _SignaturePainter(this.strokes);
+
+  final List<List<Offset>> strokes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.forestSlate
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    for (final stroke in strokes) {
+      if (stroke.length < 2) continue;
+      final path = Path()..moveTo(stroke.first.dx, stroke.first.dy);
+      for (var i = 1; i < stroke.length; i++) {
+        path.lineTo(stroke[i].dx, stroke[i].dy);
+      }
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SignaturePainter oldDelegate) => true;
+}
+

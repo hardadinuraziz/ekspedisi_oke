@@ -51,7 +51,7 @@ void main() {
     vm.setVendorTab(2);
     await tester.pump();
 
-    // 3. Admin Ops Portal — all 3 tabs
+    // 3. Admin Ops Portal — all 4 tabs
     await tester.pumpWidget(
       MaterialApp(
         home: AppShell(viewModel: vm, portalRole: AppRole.admin),
@@ -61,6 +61,8 @@ void main() {
     vm.setAdminTab(1);
     await tester.pump();
     vm.setAdminTab(2);
+    await tester.pump();
+    vm.setAdminTab(3);
     await tester.pump();
 
     // 4. Public Recipient e-POD page

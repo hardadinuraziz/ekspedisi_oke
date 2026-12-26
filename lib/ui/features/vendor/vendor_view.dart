@@ -1,14 +1,37 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sarana_hijau/domain/models/logistics_models.dart';
 import 'package:sarana_hijau/ui/core/theme/app_theme.dart';
 import 'package:sarana_hijau/ui/core/utils/formatters.dart';
 import 'package:sarana_hijau/ui/core/widgets/shared_widgets.dart';
 import 'package:sarana_hijau/ui/state/app_view_model.dart';
 
-/// Full-screen responsive Vendor / Driver Portal (no mockup bezel or guide text).
-class VendorView extends StatelessWidget {
+/// Full-screen responsive Vendor / Driver Portal featuring:
+/// - Bursa Order with Competitive Bidding & Instant Accept (Slide 8 & 10)
+/// - Active Delivery Execution with 2-way Chat, Pickup Photo Note, Digital Signature e-POD & Issue Escalation
+/// - Fleet Management & Registration
+class VendorView extends StatefulWidget {
   const VendorView({super.key, required this.viewModel});
 
   final AppViewModel viewModel;
+
+  @override
+  State<VendorView> createState() => _VendorViewState();
+}
+
+class _VendorViewState extends State<VendorView> {
+  final TextEditingController _pickupPhotoCtrl = TextEditingController(
+    text: 'Foto keranjang muatan + cek ventilasi & terpal dobel',
+  );
+  final TextEditingController _recipientNameCtrl = TextEditingController(
+    text: 'Bpk. Hendra (Lapak Induk B4)',
+  );
+  final TextEditingController _conditionNoteCtrl = TextEditingController(
+    text: 'Buah segar, 0% rusak, berat timbang sesuai',
+  );
+  final TextEditingController _driverChatCtrl = TextEditingController();
+
+  bool _driverChatOpen = false;
+  bool _driverEpodSigned = false;
 
   static const _driverSteps = [
     'Menuju Kebun',
@@ -16,6 +39,17 @@ class VendorView extends StatelessWidget {
     'Dalam Perjalanan',
     'Serah Terima & e-POD',
   ];
+
+  AppViewModel get viewModel => widget.viewModel;
+
+  @override
+  void dispose() {
+    _pickupPhotoCtrl.dispose();
+    _recipientNameCtrl.dispose();
+    _conditionNoteCtrl.dispose();
+    _driverChatCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +108,6 @@ class VendorView extends StatelessWidget {
           );
         }
 
-        // Desktop full-screen Driver/Vendor portal
         return Row(
           children: [
             NavigationRail(
@@ -359,6 +392,14 @@ class VendorView extends StatelessWidget {
                           color: AppColors.mutedText,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${o.quantity} ${o.quantityUnit} • ${o.lengthCm}×${o.widthCm}×${o.heightCm} cm (${o.volumeM3.toStringAsFixed(1)} m³) • ${o.cargoCondition}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.subtleText,
+                        ),
+                      ),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 6,
@@ -374,6 +415,12 @@ class VendorView extends StatelessWidget {
                             backgroundColor: AppColors.dividerLight,
                             textColor: AppColors.forestSlate,
                           ),
+                          if (o.bids.isNotEmpty)
+                            StatusPill(
+                              label: '${o.bids.length} Penawaran Masuk',
+                              backgroundColor: AppColors.softBlue,
+                              textColor: AppColors.controlSlateBlue,
+                            ),
                           ...o.tags.map(
                             (t) => StatusPill(
                               label: t,
@@ -384,23 +431,37 @@ class VendorView extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.harvestGold,
-                            foregroundColor: Colors.white,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _showSubmitBidDialog(context, o),
+                              icon: const Icon(
+                                Icons.local_offer_outlined,
+                                size: 16,
+                              ),
+                              label: const Text('Ajukan Bid'),
+                            ),
                           ),
-                          onPressed: () {
-                            viewModel.acceptVendorOrder(o.id);
-                            showAppToast(
-                              context,
-                              'Tugas ${o.id} diterima! Lanjutkan pickup di kebun.',
-                              backgroundColor: AppColors.harvestGoldDark,
-                            );
-                          },
-                          child: const Text('Terima Penugasan & Mulai Jemput'),
-                        ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.harvestGold,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () {
+                                viewModel.acceptVendorOrder(o.id);
+                                showAppToast(
+                                  context,
+                                  'Tugas ${o.id} diterima! Lanjutkan pickup di kebun.',
+                                  backgroundColor: AppColors.harvestGoldDark,
+                                );
+                              },
+                              child: const Text('Terima Langsung'),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -425,13 +486,32 @@ class VendorView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Eksekusi Tugas • ${activeJob.id}',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.forestSlate,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Eksekusi Tugas • ${activeJob.id}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.forestSlate,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          setState(() => _driverChatOpen = !_driverChatOpen),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 34),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      icon: const Icon(Icons.chat_outlined, size: 15),
+                      label: Text(_driverChatOpen ? 'Tutup Chat' : 'Chat'),
+                    ),
+                  ],
                 ),
                 Text(
                   activeJob.commodity,
@@ -446,6 +526,12 @@ class VendorView extends StatelessWidget {
                 _KeyValueRow(label: 'Tujuan', value: activeJob.dropoff),
                 const SizedBox(height: 6),
                 _KeyValueRow(
+                  label: 'Muatan',
+                  value:
+                      '${activeJob.quantity} ${activeJob.quantityUnit} • ${activeJob.weightKg} kg (${activeJob.volumeM3.toStringAsFixed(1)} m³)',
+                ),
+                const SizedBox(height: 6),
+                _KeyValueRow(
                   label: 'Akses Jalan',
                   value: activeJob.roadAccess,
                   valueColor: AppColors.harvestGoldText,
@@ -454,6 +540,101 @@ class VendorView extends StatelessWidget {
             ),
           ),
         ),
+
+        // 2-Way Chat with Customer (Slide 5)
+        if (_driverChatOpen) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.harvestGold, width: 1.5),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Chat Langsung dengan Customer',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.harvestGoldText,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...viewModel.chatMessages.map(
+                  (m) => Align(
+                    alignment: m.fromCustomer
+                        ? Alignment.centerLeft
+                        : Alignment.centerRight,
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      decoration: BoxDecoration(
+                        color: m.fromCustomer
+                            ? const Color(0xFFF0F5F2)
+                            : AppColors.harvestGold,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            m.text,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: m.fromCustomer
+                                  ? AppColors.forestSlate
+                                  : Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            m.time,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: m.fromCustomer
+                                  ? AppColors.subtleText
+                                  : Colors.white70,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _driverChatCtrl,
+                        style: const TextStyle(fontSize: 12.5),
+                        decoration: const InputDecoration(
+                          hintText: 'Balas pesan customer...',
+                        ),
+                        onSubmitted: (_) => _sendDriverChat(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.harvestGold,
+                      ),
+                      onPressed: _sendDriverChat,
+                      child: const Text('Kirim'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
 
         Card(
@@ -538,7 +719,7 @@ class VendorView extends StatelessWidget {
             children: [
               if (step <= 1) ...[
                 const Text(
-                  'Wajib: Foto Muatan Pickup & Terpal',
+                  'Wajib: Bukti Foto Muatan Pickup & Terpal',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -546,8 +727,16 @@ class VendorView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
+                TextField(
+                  controller: _pickupPhotoCtrl,
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: const InputDecoration(
+                    labelText: 'Keterangan Foto Pickup & Cek Bak',
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: AppColors.mintCanvas,
                     borderRadius: BorderRadius.circular(12),
@@ -555,8 +744,8 @@ class VendorView extends StatelessWidget {
                   ),
                   child: Text(
                     viewModel.pickupPhotoTaken
-                        ? '✓ Foto keranjang alpukat + ventilasi samping terunggah (14:15 WIB)'
-                        : 'Ketuk tombol di bawah untuk ambil foto muatan di kebun',
+                        ? '✓ ${activeJob.pickupPhotoLabel.isNotEmpty ? activeJob.pickupPhotoLabel : _pickupPhotoCtrl.text}'
+                        : 'Ketuk tombol di bawah untuk unggah bukti foto muatan di kebun',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12.5,
@@ -580,7 +769,7 @@ class VendorView extends StatelessWidget {
                 ),
               ] else ...[
                 const Text(
-                  'Formulir e-POD & Konfirmasi Penerima',
+                  'Formulir e-POD & Tanda Tangan Penerima',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -588,46 +777,37 @@ class VendorView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextFormField(
-                  initialValue: 'Bpk. Hendra (Lapak Induk B4)',
+                TextField(
+                  controller: _recipientNameCtrl,
                   style: const TextStyle(fontSize: 12.5),
                   decoration: const InputDecoration(
                     labelText: 'Nama Penerima di Pasar / Gudang',
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextFormField(
-                  initialValue: 'Buah segar, 0% rusak, berat timbang sesuai',
+                TextField(
+                  controller: _conditionNoteCtrl,
                   style: const TextStyle(fontSize: 12.5),
                   decoration: const InputDecoration(
-                    labelText: 'Catatan Kondisi Hasil Tani',
+                    labelText: 'Catatan Kondisi Hasil Tani / Berita Acara',
                   ),
                 ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.mintCanvas,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.inputBorder),
-                  ),
-                  child: Text(
-                    viewModel.epodSigned
-                        ? '✓ Tanda Tangan Digital Penerima Tersimpan'
-                        : 'Siap Konfirmasi e-POD Digital',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryLeafGreen,
-                    ),
-                  ),
+                const SizedBox(height: 12),
+                SignaturePadBox(
+                  height: 110,
+                  onSignatureChanged: (signed) =>
+                      setState(() => _driverEpodSigned = signed),
                 ),
               ],
               const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: () {
-                  final msg = viewModel.advanceDriverStep();
+                  final msg = viewModel.advanceDriverStep(
+                    photoNote: _pickupPhotoCtrl.text,
+                    recipientName: _recipientNameCtrl.text,
+                    conditionNote: _conditionNoteCtrl.text,
+                    hasSignature: _driverEpodSigned,
+                  );
                   showAppToast(context, msg);
                 },
                 child: Text(
@@ -638,11 +818,210 @@ class VendorView extends StatelessWidget {
                           : 'Terbitkan e-POD & Selesaikan Order',
                 ),
               ),
+              const SizedBox(height: 6),
+              TextButton.icon(
+                onPressed: () =>
+                    _showDriverIssueDialog(context, activeJob.id),
+                icon: const Icon(
+                  Icons.report_problem_outlined,
+                  size: 16,
+                  color: AppColors.harvestGoldDark,
+                ),
+                label: const Text(
+                  'Laporkan Kendala Lapangan ke Admin',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.harvestGoldDark,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  void _sendDriverChat() {
+    final text = _driverChatCtrl.text.trim();
+    if (text.isEmpty) return;
+    viewModel.sendChatMessage(text, fromCustomer: false);
+    _driverChatCtrl.clear();
+    showAppToast(
+      context,
+      'Pesan terkirim ke Customer',
+      backgroundColor: AppColors.harvestGoldDark,
+    );
+  }
+
+  Future<void> _showSubmitBidDialog(
+    BuildContext context,
+    ShipmentOrder order,
+  ) async {
+    final priceCtrl =
+        TextEditingController(text: (order.sellPrice - 50000).toString());
+    final vehicleCtrl = TextEditingController(text: order.vehicle);
+    final etaCtrl = TextEditingController(text: '35 mnt');
+    final noteCtrl = TextEditingController(
+      text: 'Armada siap ventilasi + terpal dobel, berpengalaman akses kebun.',
+    );
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(
+          'Ajukan Penawaran • ${order.id}',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: priceCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Tarif Penawaran (Rp)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: vehicleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Armada yang Diajukan',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: etaCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Estimasi Tiba Jemput (ETA)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: noteCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan Keunggulan / Perlengkapan',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.harvestGold,
+            ),
+            onPressed: () {
+              final price = int.tryParse(priceCtrl.text.trim()) ?? 0;
+              if (price <= 0) return;
+              viewModel.submitVendorBid(
+                orderId: order.id,
+                offerPrice: price,
+                vehicle: vehicleCtrl.text,
+                etaPickup: etaCtrl.text,
+                note: noteCtrl.text,
+              );
+              Navigator.of(dialogCtx).pop();
+              showAppToast(
+                context,
+                'Penawaran ${formatRupiah(price)} dikirim ke Customer & Admin!',
+                backgroundColor: AppColors.harvestGoldDark,
+              );
+            },
+            child: const Text('Kirim Penawaran'),
+          ),
+        ],
+      ),
+    );
+    priceCtrl.dispose();
+    vehicleCtrl.dispose();
+    etaCtrl.dispose();
+    noteCtrl.dispose();
+  }
+
+  Future<void> _showDriverIssueDialog(
+    BuildContext context,
+    String orderId,
+  ) async {
+    final descCtrl = TextEditingController();
+    var category = 'Akses Jalan / Cuaca';
+    const categories = [
+      'Akses Jalan / Cuaca',
+      'Kendala Muat di Kebun',
+      'Biaya Tambahan Lapangan (Tol/Kuli)',
+      'Kerusakan Armada',
+    ];
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text(
+            'Lapor Kendala • $orderId',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: category,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Kategori'),
+                  items: categories
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setModalState(() => category = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Detail Kendala Lapangan',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (descCtrl.text.trim().isEmpty) return;
+                viewModel.reportOrderIssue(
+                  orderId: orderId,
+                  reporter: 'Driver • Slamet Riyadi',
+                  category: category,
+                  description: descCtrl.text,
+                );
+                Navigator.of(ctx).pop();
+                showAppToast(
+                  context,
+                  'Kendala lapangan terkirim ke Admin Control Tower!',
+                  backgroundColor: AppColors.harvestGoldDark,
+                );
+              },
+              child: const Text('Kirim'),
+            ),
+          ],
+        ),
+      ),
+    );
+    descCtrl.dispose();
   }
 
   Widget _buildFleetTab(BuildContext context) {

@@ -105,6 +105,7 @@ class FirebaseBackendService {
         'email': user.email ?? email.trim(),
         'displayName': displayName.trim(),
         'role': safeRole,
+        'verified': false,
         'createdAt': FieldValue.serverTimestamp(),
       });
     } catch (_) {
@@ -139,6 +140,8 @@ class FirebaseBackendService {
     await _auth?.signOut();
   }
 
+  // ================= ORDERS =================
+
   Stream<List<ShipmentOrder>> watchOrders() {
     final db = _db;
     if (db == null) return const Stream.empty();
@@ -168,8 +171,18 @@ class FirebaseBackendService {
       'pickup': order.pickup,
       'stops': order.stops,
       'dropoff': order.dropoff,
+      'pickupLat': order.pickupLat,
+      'pickupLng': order.pickupLng,
+      'dropoffLat': order.dropoffLat,
+      'dropoffLng': order.dropoffLng,
       'distanceKm': order.distanceKm,
       'weightKg': order.weightKg,
+      'quantity': order.quantity,
+      'quantityUnit': order.quantityUnit,
+      'lengthCm': order.lengthCm,
+      'widthCm': order.widthCm,
+      'heightCm': order.heightCm,
+      'cargoCondition': order.cargoCondition,
       'vehicle': order.vehicle,
       'roadAccess': order.roadAccess,
       'tags': order.tags,
@@ -190,7 +203,13 @@ class FirebaseBackendService {
       },
       'eta': order.eta,
       'paymentMethod': order.paymentMethod.name,
-      'rating': 0,
+      'rating': order.rating,
+      'reviewNote': order.reviewNote,
+      'recipientName': order.recipientName,
+      'epodNote': order.epodNote,
+      'epodSigned': order.epodSigned,
+      'pickupPhotoLabel': order.pickupPhotoLabel,
+      'bids': order.bids.map(_bidToMap).toList(),
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
@@ -206,6 +225,30 @@ class FirebaseBackendService {
       ...fields,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  // ================= REAL-TIME ORDER CHAT =================
+
+  Stream<List<ChatMessage>> watchOrderMessages(String orderId) {
+    final db = _db;
+    if (db == null) return const Stream.empty();
+    return db
+        .collection('orders')
+        .doc(orderId)
+        .collection('messages')
+        .orderBy('createdAt', descending: false)
+        .limit(100)
+        .snapshots()
+        .map(
+          (snap) => snap.docs.map((d) {
+            final data = d.data();
+            return ChatMessage(
+              fromCustomer: (data['fromCustomer'] as bool?) ?? true,
+              text: (data['text'] as String?) ?? '',
+              time: (data['time'] as String?) ?? '',
+            );
+          }).toList(),
+        );
   }
 
   Future<void> sendOrderChatMessage({
@@ -224,6 +267,158 @@ class FirebaseBackendService {
     });
   }
 
+  // ================= VENDORS & MASTER DATA =================
+
+  Stream<List<VendorPartner>> watchVendors() {
+    final db = _db;
+    if (db == null) return const Stream.empty();
+    return db.collection('vendors').limit(100).snapshots().map(
+          (snap) => snap.docs
+              .map((d) => _vendorFromMap(d.data()))
+              .whereType<VendorPartner>()
+              .toList(),
+        );
+  }
+
+  Future<void> saveVendor(VendorPartner vendor) async {
+    final db = _db;
+    if (db == null) return;
+    await db.collection('vendors').doc(vendor.id).set({
+      'id': vendor.id,
+      'name': vendor.name,
+      'region': vendor.region,
+      'pool': vendor.pool,
+      'fleet': vendor.fleet,
+      'rating': vendor.rating,
+      'trips': vendor.trips,
+      'specialization': vendor.specialization,
+      'priceFactor': vendor.priceFactor,
+      'etaPickup': vendor.etaPickup,
+      'verified': vendor.verified,
+      'coverageArea': vendor.coverageArea,
+      'available': vendor.available,
+    });
+  }
+
+  Future<void> updateVendorFields(
+    String vendorId,
+    Map<String, Object?> fields,
+  ) async {
+    final db = _db;
+    if (db == null) return;
+    await db.collection('vendors').doc(vendorId).update(fields);
+  }
+
+  Future<void> saveVehicleCatalog(VehicleCatalogItem item) async {
+    final db = _db;
+    if (db == null) return;
+    await db.collection('vehicles').doc(item.id).set({
+      'id': item.id,
+      'name': item.name,
+      'shortName': item.shortName,
+      'maxWeightKg': item.maxWeightKg,
+      'dimensions': item.dimensions,
+      'baseFare': item.baseFare,
+      'perKmRate': item.perKmRate,
+      'fullDayFare': item.fullDayFare,
+      'agriNote': item.agriNote,
+      'maxVolumeM3': item.maxVolumeM3,
+      'maxHeightCm': item.maxHeightCm,
+      'supportsOffroad': item.supportsOffroad,
+      'supportsCooling': item.supportsCooling,
+    });
+  }
+
+  Future<void> saveCommodityCatalog(CommodityCatalogItem item) async {
+    final db = _db;
+    if (db == null) return;
+    await db.collection('commodities').doc(item.id).set({
+      'id': item.id,
+      'name': item.name,
+      'category': item.category,
+      'defaultCondition': item.defaultCondition.name,
+      'defaultPacking': item.defaultPacking,
+      'handlingHint': item.handlingHint,
+    });
+  }
+
+  Future<void> saveIssue(OrderIssue issue) async {
+    final db = _db;
+    if (db == null) return;
+    await db.collection('issues').doc(issue.id).set({
+      'id': issue.id,
+      'orderId': issue.orderId,
+      'reporter': issue.reporter,
+      'category': issue.category,
+      'description': issue.description,
+      'status': issue.status,
+      'resolutionNote': issue.resolutionNote,
+      'createdAtLabel': issue.createdAtLabel,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> verifyUserAccount(String uid) async {
+    final db = _db;
+    if (db == null) return;
+    await db.collection('users').doc(uid).update({'verified': true});
+  }
+
+  static Map<String, Object?> _bidToMap(VendorBid b) => {
+        'id': b.id,
+        'orderId': b.orderId,
+        'vendorId': b.vendorId,
+        'vendorName': b.vendorName,
+        'vehicle': b.vehicle,
+        'offerPrice': b.offerPrice,
+        'etaPickup': b.etaPickup,
+        'note': b.note,
+        'createdAtLabel': b.createdAtLabel,
+        'status': b.status,
+      };
+
+  static VendorBid? _bidFromMap(dynamic raw) {
+    if (raw is! Map) return null;
+    try {
+      return VendorBid(
+        id: (raw['id'] as String?) ?? '',
+        orderId: (raw['orderId'] as String?) ?? '',
+        vendorId: (raw['vendorId'] as String?) ?? '',
+        vendorName: (raw['vendorName'] as String?) ?? '',
+        vehicle: (raw['vehicle'] as String?) ?? '',
+        offerPrice: (raw['offerPrice'] as num?)?.toInt() ?? 0,
+        etaPickup: (raw['etaPickup'] as String?) ?? '',
+        note: (raw['note'] as String?) ?? '',
+        createdAtLabel: (raw['createdAtLabel'] as String?) ?? '',
+        status: (raw['status'] as String?) ?? 'pending',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  VendorPartner? _vendorFromMap(Map<String, dynamic> m) {
+    try {
+      return VendorPartner(
+        id: (m['id'] as String?) ?? '',
+        name: (m['name'] as String?) ?? '',
+        region: (m['region'] as String?) ?? 'Jawa Tengah',
+        pool: (m['pool'] as String?) ?? '-',
+        fleet: (m['fleet'] as String?) ?? '-',
+        rating: (m['rating'] as num?)?.toDouble() ?? 4.7,
+        trips: (m['trips'] as num?)?.toInt() ?? 0,
+        specialization: (m['specialization'] as String?) ?? '-',
+        priceFactor: (m['priceFactor'] as num?)?.toDouble() ?? 1.0,
+        etaPickup: (m['etaPickup'] as String?) ?? '45 mnt',
+        verified: (m['verified'] as bool?) ?? false,
+        coverageArea: (m['coverageArea'] as String?) ?? 'Lintas Provinsi',
+        available: (m['available'] as bool?) ?? true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   ShipmentOrder? _orderFromMap(Map<String, dynamic> m) {
     try {
       final statusStr = (m['status'] as String?) ?? 'pendingHybrid';
@@ -237,6 +432,7 @@ class FirebaseBackendService {
         orElse: () => PaymentMethod.virtualAccount,
       );
       final docsMap = (m['docs'] as Map<String, dynamic>?) ?? const {};
+      final rawBids = (m['bids'] as List<dynamic>?) ?? const [];
       return ShipmentOrder(
         id: (m['id'] as String?) ?? 'SH-000',
         category: (m['category'] as String?) ?? 'Pertanian',
@@ -247,8 +443,19 @@ class FirebaseBackendService {
             .map((e) => e.toString())
             .toList(),
         dropoff: (m['dropoff'] as String?) ?? '-',
+        pickupLat: (m['pickupLat'] as num?)?.toDouble() ?? -7.2246,
+        pickupLng: (m['pickupLng'] as num?)?.toDouble() ?? 110.3712,
+        dropoffLat: (m['dropoffLat'] as num?)?.toDouble() ?? -6.2906,
+        dropoffLng: (m['dropoffLng'] as num?)?.toDouble() ?? 106.8669,
         distanceKm: (m['distanceKm'] as num?)?.toInt() ?? 100,
         weightKg: (m['weightKg'] as num?)?.toInt() ?? 1000,
+        quantity: (m['quantity'] as num?)?.toInt() ?? 1,
+        quantityUnit: (m['quantityUnit'] as String?) ?? 'Koli',
+        lengthCm: (m['lengthCm'] as num?)?.toInt() ?? 200,
+        widthCm: (m['widthCm'] as num?)?.toInt() ?? 140,
+        heightCm: (m['heightCm'] as num?)?.toInt() ?? 140,
+        cargoCondition:
+            (m['cargoCondition'] as String?) ?? 'Segar / Mudah Busuk',
         vehicle: (m['vehicle'] as String?) ?? 'CDE Engkel',
         roadAccess: (m['roadAccess'] as String?) ?? 'Aspal Utama',
         tags: ((m['tags'] as List<dynamic>?) ?? const [])
@@ -270,6 +477,13 @@ class FirebaseBackendService {
         ),
         eta: (m['eta'] as String?) ?? '-',
         paymentMethod: pm,
+        rating: (m['rating'] as num?)?.toInt() ?? 0,
+        reviewNote: (m['reviewNote'] as String?) ?? '',
+        recipientName: (m['recipientName'] as String?) ?? '',
+        epodNote: (m['epodNote'] as String?) ?? '',
+        epodSigned: (m['epodSigned'] as bool?) ?? false,
+        pickupPhotoLabel: (m['pickupPhotoLabel'] as String?) ?? '',
+        bids: rawBids.map(_bidFromMap).whereType<VendorBid>().toList(),
       );
     } catch (_) {
       return null;

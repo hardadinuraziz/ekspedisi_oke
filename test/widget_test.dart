@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sarana_hijau/data/repositories/logistics_repository.dart';
+import 'package:sarana_hijau/domain/models/logistics_models.dart';
 import 'package:sarana_hijau/main.dart';
 import 'package:sarana_hijau/ui/state/app_view_model.dart';
 
@@ -51,5 +52,95 @@ void main() {
     vm.setCustomerTab(2);
     await tester.pump();
     expect(find.text('Bagikan Link Tracking'), findsOneWidget);
+  });
+
+  test('Slide 4–10 PPT features: recommendation, bidding, hybrid dispatch, margin edit, issues & master data', () {
+    final vm = AppViewModel(repository: LogisticsRepository());
+
+    // Slide 6: Mode Umum vs Pertanian adapts defaults
+    vm.setCustomerMode(CustomerMode.umum);
+    expect(vm.booking.cargoType, 'Barang Dagangan / Grosir');
+    expect(vm.booking.packing, 'Kardus / Palet');
+
+    vm.setCustomerMode(CustomerMode.pertanian);
+    expect(vm.booking.cargoType, 'Hasil Kebun / Buah & Sayur');
+
+    // Slide 8: Smart recommendation considers weight, volume, height, road access, cooling
+    vm.updateBooking(
+      (d) => d.copyWith(
+        weightKg: 900,
+        lengthCm: 200,
+        widthCm: 140,
+        heightCm: 195,
+        cargoCondition: CargoCondition.bibitHidup,
+        needPendingin: false,
+      ),
+    );
+    expect(vm.recommendedVehicle.id, 'cdd_long');
+
+    vm.updateBooking(
+      (d) => d.copyWith(
+        weightKg: 800,
+        heightCm: 130,
+        cargoCondition: CargoCondition.segar,
+        needPendingin: true,
+      ),
+    );
+    expect(vm.recommendedVehicle.supportsCooling, isTrue);
+
+    // Slide 8 & 10: Vendor bidding & acceptance
+    vm.submitVendorBid(
+      orderId: 'SH-2612-085',
+      offerPrice: 1450000,
+      vehicle: 'CDE Rak Bibit',
+      etaPickup: '30 mnt',
+      note: 'Siap muat cepat',
+    );
+    final biddedOrder = vm.findOrderById('SH-2612-085');
+    expect(biddedOrder.bids.first.offerPrice, 1450000);
+
+    vm.acceptVendorBid(
+      orderId: 'SH-2612-085',
+      bidId: biddedOrder.bids.first.id,
+      approvedBy: 'Customer',
+    );
+    expect(vm.findOrderById('SH-2612-085').status, OrderStatus.inTransit);
+    expect(vm.findOrderById('SH-2612-085').sellPrice, 1450000);
+
+    // Slide 8 & 10 (Fase 5): Admin per-order financials edit
+    vm.adminUpdateOrderFinancials(
+      orderId: 'SH-2612-084',
+      modalPrice: 1800000,
+      extraCost: 150000,
+      sellPrice: 2400000,
+    );
+    expect(vm.findOrderById('SH-2612-084').netMargin, 450000);
+
+    // Slide 4: User verification & Issue handling
+    final unverifiedUser = vm.userAccounts.firstWhere((u) => !u.verified);
+    vm.verifyUserAccount(unverifiedUser.uid);
+    expect(
+      vm.userAccounts.firstWhere((u) => u.uid == unverifiedUser.uid).verified,
+      isTrue,
+    );
+
+    final openBefore = vm.openIssuesCount;
+    vm.reportOrderIssue(
+      orderId: 'SH-2612-084',
+      reporter: 'Customer',
+      category: 'Akses Jalan / Cuaca',
+      description: 'Jalan kebun licin hujan',
+    );
+    expect(vm.openIssuesCount, openBefore + 1);
+    vm.resolveOrderIssue(vm.issues.first.id, 'Dialihkan ke jalur alternatif');
+    expect(vm.openIssuesCount, openBefore);
+
+    // Slide 10 (Fase 2): Master tariff update reflects in auto pricing
+    final pickup = vm.vehicleCatalogList.firstWhere((v) => v.id == 'pickup');
+    vm.saveVehicleTariff(pickup.copyWith(baseFare: 400000));
+    expect(
+      vm.vehicleCatalogList.firstWhere((v) => v.id == 'pickup').baseFare,
+      400000,
+    );
   });
 }

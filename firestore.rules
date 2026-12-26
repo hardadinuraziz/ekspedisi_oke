@@ -3,75 +3,13 @@ rules_version = '2';
 // ===============================================================
 // Assumed Data Model — Sarana Hijau Logistics Marketplace
 // ===============================================================
-//
-// Collection: users
-// Document ID: {uid} (matches Firebase Auth UID)
-// Fields:
-//   - uid: string (required, immutable, 1..128 chars, must match {uid})
-//   - email: string (required, valid email or empty string for anonymous auth, <= 254 chars)
-//   - displayName: string (required, 1..100 chars)
-//   - role: string (required, 'customer' | 'driver' | 'admin'; self-create limited to 'customer' | 'driver')
-//   - createdAt: timestamp (required, immutable)
-//
-// Collection: orders
-// Document ID: {orderId}
-// Fields:
-//   - id: string (required, immutable, 1..64 chars)
-//   - customerUid: string (required, immutable, 1..128 chars, equals creator's auth UID)
-//   - customer: string (required, 1..120 chars)
-//   - category: string (required, 1..60 chars)
-//   - commodity: string (required, 1..200 chars)
-//   - pickup: string (required, 1..300 chars)
-//   - stops: list<string> (required, max 10 items, each 1..250 chars)
-//   - dropoff: string (required, 1..300 chars)
-//   - pickupLat: number (required, -90..90)
-//   - pickupLng: number (required, -180..180)
-//   - dropoffLat: number (required, -90..90)
-//   - dropoffLng: number (required, -180..180)
-//   - distanceKm: number (required, 0..20000)
-//   - weightKg: number (required, > 0 && <= 100000)
-//   - vehicle: string (required, 1..120 chars)
-//   - roadAccess: string (required, 1..100 chars)
-//   - tags: list<string> (required, max 15 items, each 1..60 chars)
-//   - status: string (required, 'pendingHybrid' | 'inTransit' | 'completed')
-//   - stepIndex: int (required, 0..5)
-//   - vendorName: string (required, 0..120 chars)
-//   - driverUid: string (required, 0..128 chars; '' when unassigned)
-//   - driverName: string (required, 0..120 chars)
-//   - modalPrice: number (required, 0..1000000000)
-//   - sellPrice: number (required, 0..1000000000)
-//   - extraCost: number (required, 0..1000000000)
-//   - docs: map (required, exact keys: doReady, suratJalan, fotoPickup, epod, beritaAcara — all bool)
-//   - eta: string (required, 0..120 chars)
-//   - paymentMethod: string (required, 1..80 chars)
-//   - rating: int (required, 0..5)
-//   - createdAt: timestamp (required, immutable)
-//   - updatedAt: timestamp (required)
-//
-// Subcollection: orders/{orderId}/messages
-// Document ID: {messageId}
-// Fields:
-//   - senderUid: string (required, 1..128 chars, equals request.auth.uid)
-//   - fromCustomer: bool (required)
-//   - text: string (required, 1..1000 chars)
-//   - time: string (required, 1..32 chars)
-//   - createdAt: timestamp (required)
-//
-// Collection: vendors
-// Document ID: {vendorId}
-// Fields:
-//   - id: string (required, immutable, 1..64 chars)
-//   - name: string (required, 1..120 chars)
-//   - region: string (required, 1..80 chars)
-//   - pool: string (required, 1..150 chars)
-//   - fleet: string (required, 1..200 chars)
-//   - rating: number (required, 0..5)
-//   - trips: int (required, 0..10000000)
-//   - specialization: string (required, 1..150 chars)
-//   - priceFactor: number (required, > 0 && <= 10)
-//   - etaPickup: string (required, 1..60 chars)
-//   - verified: bool (required)
-//
+// Collections:
+//   - users/{uid}
+//   - orders/{orderId} + orders/{orderId}/messages/{messageId}
+//   - vendors/{vendorId}
+//   - vehicles/{vehicleId}
+//   - commodities/{commodityId}
+//   - issues/{issueId}
 // ===============================================================
 
 service cloud.firestore {
@@ -150,46 +88,6 @@ service cloud.firestore {
       return val is number && val >= -180 && val <= 180;
     }
 
-    function isValidStringElement(list, idx, minLen, maxLen) {
-      return list.size() <= idx ||
-             (list[idx] is string && list[idx].size() >= minLen && list[idx].size() <= maxLen);
-    }
-
-    function isValidStopsList(stops) {
-      return stops is list &&
-             stops.size() <= 10 &&
-             isValidStringElement(stops, 0, 1, 250) &&
-             isValidStringElement(stops, 1, 1, 250) &&
-             isValidStringElement(stops, 2, 1, 250) &&
-             isValidStringElement(stops, 3, 1, 250) &&
-             isValidStringElement(stops, 4, 1, 250) &&
-             isValidStringElement(stops, 5, 1, 250) &&
-             isValidStringElement(stops, 6, 1, 250) &&
-             isValidStringElement(stops, 7, 1, 250) &&
-             isValidStringElement(stops, 8, 1, 250) &&
-             isValidStringElement(stops, 9, 1, 250);
-    }
-
-    function isValidTagsList(tags) {
-      return tags is list &&
-             tags.size() <= 15 &&
-             isValidStringElement(tags, 0, 1, 60) &&
-             isValidStringElement(tags, 1, 1, 60) &&
-             isValidStringElement(tags, 2, 1, 60) &&
-             isValidStringElement(tags, 3, 1, 60) &&
-             isValidStringElement(tags, 4, 1, 60) &&
-             isValidStringElement(tags, 5, 1, 60) &&
-             isValidStringElement(tags, 6, 1, 60) &&
-             isValidStringElement(tags, 7, 1, 60) &&
-             isValidStringElement(tags, 8, 1, 60) &&
-             isValidStringElement(tags, 9, 1, 60) &&
-             isValidStringElement(tags, 10, 1, 60) &&
-             isValidStringElement(tags, 11, 1, 60) &&
-             isValidStringElement(tags, 12, 1, 60) &&
-             isValidStringElement(tags, 13, 1, 60) &&
-             isValidStringElement(tags, 14, 1, 60);
-    }
-
     function isValidShipmentDocs(docs) {
       return docs is map &&
              docs.keys().hasAll(['doReady', 'suratJalan', 'fotoPickup', 'epod', 'beritaAcara']) &&
@@ -202,17 +100,18 @@ service cloud.firestore {
     }
 
     // ===============================================================
-    // Domain Validators (Used on BOTH create and update)
+    // Domain Validators
     // ===============================================================
 
     function isValidUser(data, uid) {
       return hasRequiredFields(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
-             hasOnlyAllowedFields(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+             hasOnlyAllowedFields(['uid', 'email', 'displayName', 'role', 'verified', 'createdAt']) &&
              isValidString(data.uid, 1, 128) &&
              data.uid == uid &&
              (data.email == '' || isValidEmail(data.email)) &&
              isValidString(data.displayName, 1, 100) &&
              data.role in ['customer', 'driver', 'admin'] &&
+             (!('verified' in data) || data.verified is bool) &&
              data.createdAt is timestamp;
     }
 
@@ -230,10 +129,14 @@ service cloud.firestore {
                'id', 'customerUid', 'customer', 'category', 'commodity',
                'pickup', 'stops', 'dropoff',
                'pickupLat', 'pickupLng', 'dropoffLat', 'dropoffLng',
-               'distanceKm', 'weightKg', 'vehicle', 'roadAccess', 'tags',
+               'distanceKm', 'weightKg', 'quantity', 'quantityUnit',
+               'lengthCm', 'widthCm', 'heightCm', 'cargoCondition',
+               'vehicle', 'roadAccess', 'tags',
                'status', 'stepIndex', 'vendorName', 'driverUid', 'driverName',
                'modalPrice', 'sellPrice', 'extraCost', 'docs', 'eta',
-               'paymentMethod', 'rating', 'createdAt', 'updatedAt'
+               'paymentMethod', 'rating', 'reviewNote',
+               'recipientName', 'epodNote', 'epodSigned', 'pickupPhotoLabel',
+               'bids', 'createdAt', 'updatedAt'
              ]) &&
              isValidString(data.id, 1, 64) &&
              isValidString(data.customerUid, 1, 128) &&
@@ -241,7 +144,7 @@ service cloud.firestore {
              isValidString(data.category, 1, 60) &&
              isValidString(data.commodity, 1, 200) &&
              isValidString(data.pickup, 1, 300) &&
-             isValidStopsList(data.stops) &&
+             data.stops is list && data.stops.size() <= 10 &&
              isValidString(data.dropoff, 1, 300) &&
              isValidLat(data.pickupLat) &&
              isValidLng(data.pickupLng) &&
@@ -251,17 +154,17 @@ service cloud.firestore {
              data.weightKg is number && data.weightKg > 0 && data.weightKg <= 100000 &&
              isValidString(data.vehicle, 1, 120) &&
              isValidString(data.roadAccess, 1, 100) &&
-             isValidTagsList(data.tags) &&
+             data.tags is list && data.tags.size() <= 15 &&
              data.status in ['pendingHybrid', 'inTransit', 'completed'] &&
              data.stepIndex is int && data.stepIndex >= 0 && data.stepIndex <= 5 &&
-             isValidString(data.vendorName, 0, 120) &&
+             isValidString(data.vendorName, 0, 160) &&
              isValidString(data.driverUid, 0, 128) &&
-             isValidString(data.driverName, 0, 120) &&
+             isValidString(data.driverName, 0, 140) &&
              data.modalPrice is number && data.modalPrice >= 0 && data.modalPrice <= 1000000000 &&
              data.sellPrice is number && data.sellPrice >= 0 && data.sellPrice <= 1000000000 &&
              data.extraCost is number && data.extraCost >= 0 && data.extraCost <= 1000000000 &&
              isValidShipmentDocs(data.docs) &&
-             isValidString(data.eta, 0, 120) &&
+             isValidString(data.eta, 0, 160) &&
              isValidString(data.paymentMethod, 1, 80) &&
              data.rating is int && data.rating >= 0 && data.rating <= 5 &&
              data.createdAt is timestamp &&
@@ -287,7 +190,7 @@ service cloud.firestore {
              hasOnlyAllowedFields([
                'id', 'name', 'region', 'pool', 'fleet',
                'rating', 'trips', 'specialization', 'priceFactor',
-               'etaPickup', 'verified'
+               'etaPickup', 'verified', 'coverageArea', 'available'
              ]) &&
              isValidString(data.id, 1, 64) &&
              isValidString(data.name, 1, 120) &&
@@ -303,24 +206,36 @@ service cloud.firestore {
     }
 
     // ===============================================================
-    // Order Update & Subcollection Authorization Helpers
+    // Authorization Helpers
     // ===============================================================
 
-    function isCustomerOrderRatingUpdate() {
+    function isCustomerOrderRatingOrBidAccept() {
       return resource.data.customerUid == request.auth.uid &&
-             resource.data.status == 'completed' &&
-             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'updatedAt']);
+             (
+               (resource.data.status == 'completed' &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewNote', 'updatedAt'])) ||
+               (resource.data.status == 'pendingHybrid' &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'status', 'stepIndex', 'vendorName', 'driverName', 'vehicle',
+                  'sellPrice', 'modalPrice', 'eta', 'docs', 'bids', 'updatedAt'
+                ]))
+             );
     }
 
-    function isDriverAcceptOrder() {
+    function isDriverBidOrAcceptOrder() {
       return isDriver() &&
              resource.data.status == 'pendingHybrid' &&
-             (resource.data.driverUid == '' || resource.data.driverUid == request.auth.uid) &&
-             request.resource.data.driverUid == request.auth.uid &&
-             request.resource.data.status == 'inTransit' &&
-             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-               'driverUid', 'status', 'stepIndex', 'docs', 'driverName', 'vendorName', 'eta', 'updatedAt'
-             ]);
+             (
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bids', 'updatedAt']) ||
+               (
+                 (resource.data.driverUid == '' || resource.data.driverUid == request.auth.uid) &&
+                 request.resource.data.driverUid == request.auth.uid &&
+                 request.resource.data.status == 'inTransit' &&
+                 request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                   'driverUid', 'status', 'stepIndex', 'docs', 'driverName', 'vendorName', 'eta', 'updatedAt'
+                 ])
+               )
+             );
     }
 
     function isDriverAssignedOrderUpdate() {
@@ -330,7 +245,8 @@ service cloud.firestore {
              request.resource.data.status in ['inTransit', 'completed'] &&
              request.resource.data.driverUid == resource.data.driverUid &&
              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-               'status', 'stepIndex', 'docs', 'driverName', 'vendorName', 'eta', 'updatedAt'
+               'status', 'stepIndex', 'docs', 'driverName', 'vendorName', 'eta',
+               'recipientName', 'epodNote', 'epodSigned', 'pickupPhotoLabel', 'updatedAt'
              ]);
     }
 
@@ -356,11 +272,9 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // Users collection (contains PII: email)
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
 
-      // Prevent self-escalation to 'admin': non-admins may only self-register as 'customer' or 'driver'
       allow create: if isAuthenticated() &&
                        isValidUser(request.resource.data, uid) &&
                        (
@@ -368,7 +282,6 @@ service cloud.firestore {
                          isAdmin()
                        );
 
-      // Users may only update their own displayName; role, uid, email, and createdAt remain protected
       allow update: if isAuthenticated() &&
                        isValidUser(request.resource.data, uid) &&
                        areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
@@ -385,7 +298,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Orders collection
     match /orders/{orderId} {
       allow read: if isAuthenticated() && (
         resource.data.customerUid == request.auth.uid ||
@@ -404,42 +316,51 @@ service cloud.firestore {
                        isValidOrder(request.resource.data) &&
                        areImmutableFieldsUnchanged(['id', 'customerUid', 'createdAt']) &&
                        (
-                         isCustomerOrderRatingUpdate() ||
-                         isDriverAcceptOrder() ||
+                         isCustomerOrderRatingOrBidAccept() ||
+                         isDriverBidOrAcceptOrder() ||
                          isDriverAssignedOrderUpdate() ||
                          isAdmin()
                        );
 
       allow delete: if false;
 
-      // Order chat messages subcollection
       match /messages/{messageId} {
         allow read: if canAccessOrderMessages(orderId);
-
         allow create: if canAccessOrderMessages(orderId) &&
                          isValidOrderMessage(request.resource.data) &&
                          request.resource.data.senderUid == request.auth.uid;
-
-        allow update: if false;
-        allow delete: if false;
+        allow update, delete: if false;
       }
     }
 
-    // Vendors catalog collection
     match /vendors/{vendorId} {
       allow read: if isAuthenticated();
-
-      allow create: if isAdmin() &&
-                       isValidVendor(request.resource.data);
-
+      allow create: if isAdmin() && isValidVendor(request.resource.data);
       allow update: if isAdmin() &&
                        isValidVendor(request.resource.data) &&
                        areImmutableFieldsUnchanged(['id']);
-
       allow delete: if false;
     }
 
-    // Default deny all other paths
+    match /vehicles/{vehicleId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /commodities/{commodityId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /issues/{issueId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

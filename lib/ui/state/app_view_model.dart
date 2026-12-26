@@ -10,8 +10,8 @@ enum MapPickMode { none, pickup, dropoff }
 
 /// Shared application ViewModel (MVVM) connecting:
 /// - Google Places Autocomplete & Google Routes API (real road polylines, km, ETA)
-/// - Firebase Auth & Cloud Firestore real-time sync (with safe local fallback)
-/// - Separate Customer (`/`), Driver (`/#/driver`), and Admin (`/#/admin`) portals
+/// - Firebase Auth & Cloud Firestore real-time sync (orders, chat, vendors, master data)
+/// - Separate Customer (`/`), Driver (`/#/driver`), Admin (`/#/admin`), and Recipient (`/#/track/<id>`) portals
 class AppViewModel extends ChangeNotifier {
   AppViewModel({
     required this._repository,
@@ -25,6 +25,8 @@ class AppViewModel extends ChangeNotifier {
 
   StreamSubscription<AuthUserProfile?>? _authSub;
   StreamSubscription<List<ShipmentOrder>>? _ordersSub;
+  StreamSubscription<List<VendorPartner>>? _vendorsSub;
+  StreamSubscription<List<ChatMessage>>? _chatSub;
 
   AuthUserProfile? _currentUser;
   bool _cloudOrdersSynced = false;
@@ -76,6 +78,7 @@ class AppViewModel extends ChangeNotifier {
   int _simJual = 2250000;
   int _simExtra = 120000;
 
+  /// Legacy static accessor kept for compatibility; live editable list is [vehicleCatalogList].
   static const List<VehicleCatalogItem> vehicleCatalog = [
     VehicleCatalogItem(
       id: 'pickup',
@@ -87,6 +90,10 @@ class AppViewModel extends ChangeNotifier {
       perKmRate: 3200,
       fullDayFare: 950000,
       agriNote: 'Lincah di jalan kebun & desa sempit',
+      maxVolumeM3: 5.4,
+      maxHeightCm: 140,
+      supportsOffroad: true,
+      supportsCooling: false,
     ),
     VehicleCatalogItem(
       id: 'cde',
@@ -98,6 +105,10 @@ class AppViewModel extends ChangeNotifier {
       perKmRate: 4100,
       fullDayFare: 1450000,
       agriNote: 'Ideal untuk buah, sayur & keranjang panen',
+      maxVolumeM3: 8.9,
+      maxHeightCm: 170,
+      supportsOffroad: true,
+      supportsCooling: true,
     ),
     VehicleCatalogItem(
       id: 'cdd',
@@ -109,6 +120,10 @@ class AppViewModel extends ChangeNotifier {
       perKmRate: 5200,
       fullDayFare: 2150000,
       agriNote: 'Kapasitas besar untuk pupuk & hasil kebun',
+      maxVolumeM3: 15.9,
+      maxHeightCm: 190,
+      supportsOffroad: false,
+      supportsCooling: true,
     ),
     VehicleCatalogItem(
       id: 'cdd_long',
@@ -120,6 +135,10 @@ class AppViewModel extends ChangeNotifier {
       perKmRate: 5800,
       fullDayFare: 2550000,
       agriNote: 'Bak tinggi untuk bibit pohon & polibag',
+      maxVolumeM3: 22.2,
+      maxHeightCm: 210,
+      supportsOffroad: false,
+      supportsCooling: false,
     ),
     VehicleCatalogItem(
       id: 'fuso',
@@ -130,7 +149,11 @@ class AppViewModel extends ChangeNotifier {
       baseFare: 1450000,
       perKmRate: 6800,
       fullDayFare: 3400000,
-      agriNote: 'Distribusi grosir antar kota & pabrik',
+      agriNote: 'Distribusi grosir antar kota & pabrik (Aspal Utama)',
+      maxVolumeM3: 32.8,
+      maxHeightCm: 230,
+      supportsOffroad: false,
+      supportsCooling: true,
     ),
   ];
 
@@ -152,7 +175,12 @@ class AppViewModel extends ChangeNotifier {
     scheduleTime: 'Besok, 05:00 WIB',
     cargoType: 'Hasil Kebun / Buah & Sayur',
     weightKg: 1200,
+    quantity: 28,
+    quantityUnit: 'Keranjang',
+    lengthCm: 220,
+    widthCm: 150,
     heightCm: 145,
+    cargoCondition: CargoCondition.segar,
     packing: 'Keranjang Plastik',
     needVentilasi: true,
     needTerpal: true,
@@ -185,16 +213,43 @@ class AppViewModel extends ChangeNotifier {
           _cloudOrdersSynced = false;
         },
       );
+
+      _vendorsSub = _backend.watchVendors().listen(
+        (cloudVendors) {
+          if (cloudVendors.isNotEmpty) {
+            _repository.replaceVendors(cloudVendors);
+            notifyListeners();
+          }
+        },
+        onError: (_) {},
+      );
+
+      _watchActiveOrderChat(activeOrder.id);
     }
 
-    // Attempt initial real road route computation on Web
     unawaited(recalculateRealRoute());
+  }
+
+  void _watchActiveOrderChat(String orderId) {
+    _chatSub?.cancel();
+    if (!_backend.isFirebaseReady) return;
+    _chatSub = _backend.watchOrderMessages(orderId).listen(
+      (messages) {
+        if (messages.isNotEmpty) {
+          _repository.replaceChatMessages(messages);
+          notifyListeners();
+        }
+      },
+      onError: (_) {},
+    );
   }
 
   @override
   void dispose() {
     _authSub?.cancel();
     _ordersSub?.cancel();
+    _vendorsSub?.cancel();
+    _chatSub?.cancel();
     super.dispose();
   }
 
@@ -240,6 +295,24 @@ class AppViewModel extends ChangeNotifier {
   int get simJual => _simJual;
   int get simExtra => _simExtra;
 
+  List<VehicleCatalogItem> get vehicleCatalogList => _repository.vehicles;
+  List<CommodityCatalogItem> get commodities => _repository.commodities;
+  List<CommodityCatalogItem> get activeModeCommodities {
+    final cat = _customerMode == CustomerMode.pertanian ? 'Pertanian' : 'Umum';
+    final filtered =
+        _repository.commodities.where((c) => c.category == cat).toList();
+    return filtered.isEmpty ? _repository.commodities : filtered;
+  }
+
+  List<AppUserAccount> get userAccounts => _repository.users;
+  List<OrderIssue> get issues => _repository.issues;
+  int get openIssuesCount =>
+      _repository.issues.where((i) => i.status == 'open').length;
+
+  List<AppNotificationItem> get notifications => _repository.notifications;
+  int get unreadNotificationCount =>
+      _repository.notifications.where((n) => !n.read).length;
+
   List<ShipmentOrder> get orders =>
       _cloudOrdersSynced && _cloudOrders.isNotEmpty
           ? _cloudOrders
@@ -247,29 +320,84 @@ class AppViewModel extends ChangeNotifier {
   List<VendorPartner> get vendors => _repository.vendors;
   List<ChatMessage> get chatMessages => _repository.chatMessages;
 
-  VehicleCatalogItem get selectedVehicle => vehicleCatalog.firstWhere(
+  VehicleCatalogItem get selectedVehicle => vehicleCatalogList.firstWhere(
         (v) => v.id == _booking.selectedVehicleId,
-        orElse: () => vehicleCatalog[1],
+        orElse: () => vehicleCatalogList[1],
       );
 
+  /// Slide 8 Smart Vehicle Recommendation:
+  /// Considers weight (kg), volume (m³), height (cm), road access (kebun/desa/aspal),
+  /// and cargo characteristics (bibit tinggi, pendingin/reefer).
   VehicleCatalogItem get recommendedVehicle {
-    if (_booking.weightKg <= 1000 && _booking.heightCm <= 140) {
-      return vehicleCatalog[0];
+    final catalog = vehicleCatalogList;
+    final w = _booking.weightKg;
+    final vol = _booking.volumeM3;
+    final h = _booking.heightCm;
+    final isNarrowRoad = _booking.roadAccess == RoadAccess.tanah ||
+        _booking.roadAccess == RoadAccess.desa;
+
+    // 1. Live seedlings / tall cargo need tall open rack (CDD Long) when height > 175cm
+    if ((_booking.cargoCondition == CargoCondition.bibitHidup || h > 175) &&
+        w <= 5000 &&
+        h <= 210 &&
+        !_booking.needPendingin) {
+      return catalog.firstWhere(
+        (v) => v.id == 'cdd_long',
+        orElse: () => catalog[3],
+      );
     }
-    if (_booking.weightKg <= 2200 && _booking.heightCm <= 170) {
-      return vehicleCatalog[1];
+
+    // 2. Filter vehicles matching capacity (weight, volume, height, cooling)
+    final candidates = catalog.where((v) {
+      final fitsWeight = w <= v.maxWeightKg;
+      final fitsVol = vol <= v.maxVolumeM3;
+      final fitsHeight = h <= v.maxHeightCm;
+      final fitsCooling = !_booking.needPendingin || v.supportsCooling;
+      return fitsWeight && fitsVol && fitsHeight && fitsCooling;
+    }).toList();
+
+    if (candidates.isEmpty) {
+      return catalog.last;
     }
-    if (_booking.heightCm > 180 && _booking.weightKg <= 5000) {
-      return vehicleCatalog[3];
+
+    // 3. Prefer offroad-capable vehicles for dirt/village farm roads
+    if (isNarrowRoad) {
+      final offroad = candidates.where((v) => v.supportsOffroad).toList();
+      if (offroad.isNotEmpty) return offroad.first;
     }
-    if (_booking.weightKg <= 4500) {
-      return vehicleCatalog[2];
+
+    return candidates.first;
+  }
+
+  /// Explains why [recommendedVehicle] was selected (Slide 8).
+  String get recommendationReason {
+    final v = recommendedVehicle;
+    final parts = <String>[
+      'Berat ${_booking.weightKg} kg',
+      'Vol ${_booking.volumeM3.toStringAsFixed(1)} m³',
+      'Tinggi ${_booking.heightCm} cm',
+    ];
+    if (_booking.roadAccess != RoadAccess.aspal) {
+      parts.add(_booking.roadAccess.label);
     }
-    return vehicleCatalog[4];
+    if (_booking.needPendingin) {
+      parts.add('Mendukung Pendingin/Reefer');
+    } else if (_booking.cargoCondition == CargoCondition.bibitHidup) {
+      parts.add('Aman untuk Bibit Hidup');
+    }
+    return '${v.shortName} disarankan • ${parts.join(' • ')}';
   }
 
   bool get isOverweightForSelectedVehicle =>
       _booking.weightKg > selectedVehicle.maxWeightKg;
+
+  bool get isOverVolumeOrHeightForSelectedVehicle =>
+      _booking.volumeM3 > selectedVehicle.maxVolumeM3 ||
+      _booking.heightCm > selectedVehicle.maxHeightCm;
+
+  bool get isRoadWarningForSelectedVehicle =>
+      _booking.roadAccess == RoadAccess.tanah &&
+      !selectedVehicle.supportsOffroad;
 
   PriceBreakdown calculatePriceBreakdown({
     VehicleCatalogItem? vehicle,
@@ -343,6 +471,30 @@ class AppViewModel extends ChangeNotifier {
 
   int get simProfit => _simJual - _simModal - _simExtra;
   double get simMarginPct => _simJual == 0 ? 0 : (simProfit / _simJual) * 100;
+
+  String _nowTimeLabel() {
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    return '$hh:$mm WIB';
+  }
+
+  void pushNotification(String title, String body) {
+    _repository.addNotification(
+      AppNotificationItem(
+        id: 'n-${DateTime.now().millisecondsSinceEpoch}',
+        title: title,
+        body: body,
+        time: _nowTimeLabel(),
+        read: false,
+      ),
+    );
+  }
+
+  void markAllNotificationsRead() {
+    _repository.markAllNotificationsRead();
+    notifyListeners();
+  }
 
   // ================= AUTH ACTIONS =================
   Future<String?> signInWithEmail(String email, String password) async {
@@ -476,8 +628,27 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Slide 6: Switching between Pengiriman Pertanian and Pengiriman Umum
+  /// adapts default cargo type, condition, and packing automatically.
   void setCustomerMode(CustomerMode mode) {
     _customerMode = mode;
+    if (mode == CustomerMode.umum) {
+      _booking = _booking.copyWith(
+        cargoType: 'Barang Dagangan / Grosir',
+        cargoCondition: CargoCondition.kering,
+        packing: 'Kardus / Palet',
+        quantityUnit: 'Koli',
+        needVentilasi: false,
+      );
+    } else {
+      _booking = _booking.copyWith(
+        cargoType: 'Hasil Kebun / Buah & Sayur',
+        cargoCondition: CargoCondition.segar,
+        packing: 'Keranjang Plastik',
+        quantityUnit: 'Keranjang',
+        needVentilasi: true,
+      );
+    }
     notifyListeners();
   }
 
@@ -557,6 +728,8 @@ class AppViewModel extends ChangeNotifier {
     final newId = 'SH-2612-${86 + orders.length}';
 
     final tags = <String>[
+      '${_booking.quantity} ${_booking.quantityUnit}',
+      '${_booking.volumeM3.toStringAsFixed(1)} m³',
       if (_booking.needVentilasi) 'Ventilasi',
       if (_booking.needTerpal) 'Terpal',
       if (_booking.needPendingin) 'Pendingin',
@@ -573,8 +746,18 @@ class AppViewModel extends ChangeNotifier {
       pickup: _booking.pickup,
       stops: List.unmodifiable(_booking.stops),
       dropoff: _booking.dropoff,
+      pickupLat: _booking.pickupLat,
+      pickupLng: _booking.pickupLng,
+      dropoffLat: _booking.dropoffLat,
+      dropoffLng: _booking.dropoffLng,
       distanceKm: _booking.distanceKm,
       weightKg: _booking.weightKg,
+      quantity: _booking.quantity,
+      quantityUnit: _booking.quantityUnit,
+      lengthCm: _booking.lengthCm,
+      widthCm: _booking.widthCm,
+      heightCm: _booking.heightCm,
+      cargoCondition: _booking.cargoCondition.label,
       vehicle: selectedVehicle.name,
       roadAccess: _booking.roadAccess.label,
       tags: tags,
@@ -603,6 +786,10 @@ class AppViewModel extends ChangeNotifier {
     );
 
     _repository.addOrder(newOrder);
+    pushNotification(
+      'Order Baru Dibuat • $newId',
+      '${newOrder.commodity} (${newOrder.weightKg} kg) menunggu konfirmasi/bidding vendor.',
+    );
     unawaited(_backend.saveOrder(newOrder).catchError((_) {}));
 
     _checkoutStep = 1;
@@ -614,6 +801,9 @@ class AppViewModel extends ChangeNotifier {
 
   void toggleChat() {
     _chatOpen = !_chatOpen;
+    if (_chatOpen) {
+      _watchActiveOrderChat(activeOrder.id);
+    }
     notifyListeners();
   }
 
@@ -622,11 +812,21 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void sendChatMessage(String text) {
+  void sendChatMessage(String text, {bool fromCustomer = true}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
-    final msg = ChatMessage(fromCustomer: true, text: trimmed, time: '14:16');
+    final msg = ChatMessage(
+      fromCustomer: fromCustomer,
+      text: trimmed,
+      time: _nowTimeLabel().replaceAll(' WIB', ''),
+    );
     _repository.addChatMessage(msg);
+    pushNotification(
+      fromCustomer
+          ? 'Pesan Baru ke Driver (${activeOrder.id})'
+          : 'Pesan Baru dari Driver (${activeOrder.id})',
+      trimmed,
+    );
     unawaited(
       _backend
           .sendOrderChatMessage(orderId: activeOrder.id, message: msg)
@@ -640,9 +840,29 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void submitReview(String text) {
+  void submitReview(String text, {String? orderId}) {
     _reviewText = text.trim();
     _reviewSubmitted = true;
+    final targetId = orderId ??
+        (customerCompletedOrders.isNotEmpty
+            ? customerCompletedOrders.first.id
+            : null);
+    if (targetId != null && _ratingGiven > 0) {
+      _repository.updateOrder(
+        targetId,
+        (o) => o.copyWith(rating: _ratingGiven, reviewNote: _reviewText),
+      );
+      unawaited(
+        _backend.updateOrderFields(targetId, {
+          'rating': _ratingGiven,
+          'reviewNote': _reviewText,
+        }).catchError((_) {}),
+      );
+      pushNotification(
+        'Rating Terkirim • $targetId',
+        'Customer memberi ★$_ratingGiven untuk layanan pengiriman.',
+      );
+    }
     notifyListeners();
   }
 
@@ -663,6 +883,10 @@ class AppViewModel extends ChangeNotifier {
         verified: false,
       ),
     );
+    pushNotification(
+      'Armada Baru Didaftarkan',
+      '$name ($plateNumber) menunggu verifikasi Admin.',
+    );
     notifyListeners();
   }
 
@@ -679,6 +903,7 @@ class AppViewModel extends ChangeNotifier {
     required String orderId,
     required String recipientName,
     required String conditionNote,
+    bool signed = true,
   }) {
     _repository.updateOrder(
       orderId,
@@ -686,14 +911,24 @@ class AppViewModel extends ChangeNotifier {
         status: OrderStatus.completed,
         stepIndex: 5,
         eta: 'Diterima oleh $recipientName ($conditionNote)',
+        recipientName: recipientName,
+        epodNote: conditionNote,
+        epodSigned: signed,
         docs: o.docs.copyWith(epod: true, beritaAcara: true),
       ),
+    );
+    pushNotification(
+      'e-POD Dikonfirmasi Penerima • $orderId',
+      'Diterima oleh $recipientName ($conditionNote).',
     );
     unawaited(
       _backend.updateOrderFields(orderId, {
         'status': OrderStatus.completed.name,
         'stepIndex': 5,
         'eta': 'Diterima oleh $recipientName ($conditionNote)',
+        'recipientName': recipientName,
+        'epodNote': conditionNote,
+        'epodSigned': signed,
         'docs.epod': true,
         'docs.beritaAcara': true,
       }).catchError((_) {}),
@@ -701,7 +936,7 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Vendor / Driver actions
+  // ================= VENDOR / DRIVER & BIDDING ACTIONS =================
   void setVendorTab(int index) {
     _vendorTabIndex = index;
     notifyListeners();
@@ -709,6 +944,115 @@ class AppViewModel extends ChangeNotifier {
 
   void toggleDriverOnline() {
     _driverOnline = !_driverOnline;
+    notifyListeners();
+  }
+
+  /// Slide 8 & 10: Vendor submits a competitive price bid on an open order.
+  void submitVendorBid({
+    required String orderId,
+    required int offerPrice,
+    required String vehicle,
+    required String etaPickup,
+    required String note,
+    String vendorId = 'v1',
+    String vendorName = 'CV Tani Express Jateng',
+  }) {
+    final bid = VendorBid(
+      id: 'bid-${DateTime.now().millisecondsSinceEpoch}',
+      orderId: orderId,
+      vendorId: vendorId,
+      vendorName: vendorName,
+      vehicle: vehicle.trim(),
+      offerPrice: offerPrice,
+      etaPickup: etaPickup.trim(),
+      note: note.trim(),
+      createdAtLabel: _nowTimeLabel(),
+    );
+
+    _repository.updateOrder(
+      orderId,
+      (o) => o.copyWith(bids: [bid, ...o.bids]),
+    );
+    pushNotification(
+      'Penawaran Baru • $orderId',
+      '$vendorName mengajukan tarif Rp $offerPrice ($vehicle).',
+    );
+
+    final updatedOrder = findOrderById(orderId);
+    unawaited(
+      _backend.updateOrderFields(orderId, {
+        'bids': updatedOrder.bids
+            .map(
+              (b) => {
+                'id': b.id,
+                'orderId': b.orderId,
+                'vendorId': b.vendorId,
+                'vendorName': b.vendorName,
+                'vehicle': b.vehicle,
+                'offerPrice': b.offerPrice,
+                'etaPickup': b.etaPickup,
+                'note': b.note,
+                'createdAtLabel': b.createdAtLabel,
+                'status': b.status,
+              },
+            )
+            .toList(),
+      }).catchError((_) {}),
+    );
+    notifyListeners();
+  }
+
+  /// Accepts a vendor bid (usable by Customer or Admin Hybrid Control).
+  void acceptVendorBid({
+    required String orderId,
+    required String bidId,
+    String approvedBy = 'Customer',
+  }) {
+    final order = findOrderById(orderId);
+    final targetBid = order.bids.firstWhere(
+      (b) => b.id == bidId,
+      orElse: () => order.bids.first,
+    );
+    final updatedBids = order.bids
+        .map(
+          (b) => b.copyWith(
+            status: b.id == targetBid.id ? 'accepted' : 'rejected',
+          ),
+        )
+        .toList();
+    final newModal = ((targetBid.offerPrice * 0.84) / 10000).round() * 10000;
+
+    _repository.updateOrder(
+      orderId,
+      (o) => o.copyWith(
+        status: OrderStatus.inTransit,
+        stepIndex: 3,
+        vendorName: targetBid.vendorName,
+        driverName: 'Driver ${targetBid.vendorName} (Siap Jemput)',
+        vehicle: targetBid.vehicle,
+        sellPrice: targetBid.offerPrice,
+        modalPrice: newModal,
+        eta: 'Jemput ${targetBid.etaPickup} • Disetujui $approvedBy',
+        docs: o.docs.copyWith(suratJalan: true),
+        bids: updatedBids,
+      ),
+    );
+    pushNotification(
+      'Penawaran Disetujui • $orderId',
+      '${targetBid.vendorName} terpilih oleh $approvedBy.',
+    );
+    unawaited(
+      _backend.updateOrderFields(orderId, {
+        'status': OrderStatus.inTransit.name,
+        'stepIndex': 3,
+        'vendorName': targetBid.vendorName,
+        'driverName': 'Driver ${targetBid.vendorName} (Siap Jemput)',
+        'vehicle': targetBid.vehicle,
+        'sellPrice': targetBid.offerPrice,
+        'modalPrice': newModal,
+        'docs.suratJalan': true,
+      }).catchError((_) {}),
+    );
     notifyListeners();
   }
 
@@ -722,6 +1066,10 @@ class AppViewModel extends ChangeNotifier {
         driverName: 'Slamet Riyadi (H 8421 CG)',
         docs: o.docs.copyWith(suratJalan: true),
       ),
+    );
+    pushNotification(
+      'Driver Menerima Tugas • $orderId',
+      'Slamet Riyadi (CV Tani Express Jateng) menuju lokasi jemput.',
     );
     unawaited(
       _backend.updateOrderFields(orderId, {
@@ -739,21 +1087,34 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  String advanceDriverStep() {
+  String advanceDriverStep({
+    String? photoNote,
+    String? recipientName,
+    String? conditionNote,
+    bool hasSignature = false,
+  }) {
     final active = orders.where((o) => o.status == OrderStatus.inTransit);
     final activeId = active.isNotEmpty ? active.first.id : null;
 
     if (_driverActiveStep == 1 && !_pickupPhotoTaken) {
       _pickupPhotoTaken = true;
+      final label = (photoNote != null && photoNote.trim().isNotEmpty)
+          ? '${photoNote.trim()} (${_nowTimeLabel()})'
+          : 'Foto muatan kebun + cek ventilasi/terpal (${_nowTimeLabel()})';
       if (activeId != null) {
         _repository.updateOrder(
           activeId,
-          (o) => o.copyWith(docs: o.docs.copyWith(fotoPickup: true)),
+          (o) => o.copyWith(
+            pickupPhotoLabel: label,
+            docs: o.docs.copyWith(fotoPickup: true),
+          ),
         );
+        pushNotification('Foto Pickup Terunggah • $activeId', label);
         unawaited(
-          _backend
-              .updateOrderFields(activeId, {'docs.fotoPickup': true})
-              .catchError((_) {}),
+          _backend.updateOrderFields(activeId, {
+            'pickupPhotoLabel': label,
+            'docs.fotoPickup': true,
+          }).catchError((_) {}),
         );
       }
       notifyListeners();
@@ -767,25 +1128,47 @@ class AppViewModel extends ChangeNotifier {
           activeId,
           (o) => o.copyWith(stepIndex: (o.stepIndex + 1).clamp(0, 5)),
         );
+        pushNotification(
+          'Update Perjalanan • $activeId',
+          'Armada melanjutkan ke tahap berikutnya.',
+        );
       }
       notifyListeners();
       return 'Status pengiriman diperbarui ke tahap berikutnya.';
     }
 
-    _epodSigned = true;
+    _epodSigned = hasSignature || true;
+    final cleanRecipient = (recipientName != null && recipientName.trim().isNotEmpty)
+        ? recipientName.trim()
+        : 'Penerima di Tujuan';
+    final cleanNote = (conditionNote != null && conditionNote.trim().isNotEmpty)
+        ? conditionNote.trim()
+        : 'Barang tiba lengkap & segar';
     if (activeId != null) {
       _repository.updateOrder(
         activeId,
         (o) => o.copyWith(
           status: OrderStatus.completed,
           stepIndex: 5,
+          recipientName: cleanRecipient,
+          epodNote: cleanNote,
+          epodSigned: _epodSigned,
+          eta: 'Diterima oleh $cleanRecipient ($cleanNote)',
           docs: o.docs.copyWith(epod: true, beritaAcara: true),
         ),
+      );
+      pushNotification(
+        'e-POD & Berita Acara Terbit • $activeId',
+        'Diterima oleh $cleanRecipient — $cleanNote.',
       );
       unawaited(
         _backend.updateOrderFields(activeId, {
           'status': OrderStatus.completed.name,
           'stepIndex': 5,
+          'recipientName': cleanRecipient,
+          'epodNote': cleanNote,
+          'epodSigned': _epodSigned,
+          'eta': 'Diterima oleh $cleanRecipient ($cleanNote)',
           'docs.epod': true,
           'docs.beritaAcara': true,
         }).catchError((_) {}),
@@ -795,7 +1178,7 @@ class AppViewModel extends ChangeNotifier {
     return 'e-POD & Berita Acara terkirim! Pengiriman selesai.';
   }
 
-  // Admin Control Tower actions
+  // ================= ADMIN CONTROL TOWER & MASTER DATA =================
   void setAdminTab(int index) {
     _adminTabIndex = index;
     notifyListeners();
@@ -811,24 +1194,82 @@ class AppViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void adminAssignVendor(String orderId) {
+  /// Slide 9: Dynamic Admin Hybrid Dispatch & Override (choose vendor, driver, vehicle).
+  void adminAssignVendor(
+    String orderId, {
+    String? vendorId,
+    String? driverName,
+    String? vehicleOverride,
+    String? exceptionNote,
+  }) {
+    final chosenVendor = vendorId != null
+        ? _repository.vendors.firstWhere(
+            (v) => v.id == vendorId,
+            orElse: () => _repository.vendors[1],
+          )
+        : _repository.vendors[1];
+    final assignedDriver = (driverName != null && driverName.trim().isNotEmpty)
+        ? driverName.trim()
+        : 'Budi Santoso (AD 8812 KM)';
+    final vendorLabel = (exceptionNote != null && exceptionNote.trim().isNotEmpty)
+        ? '${chosenVendor.name} (Hybrid: ${exceptionNote.trim()})'
+        : '${chosenVendor.name} (Assigned Hybrid)';
+
     _repository.updateOrder(
       orderId,
       (o) => o.copyWith(
         status: OrderStatus.inTransit,
         stepIndex: 3,
-        vendorName: 'Mitra Angkut Merapi (Assigned Hybrid)',
-        driverName: 'Budi Santoso (AD 8812 KM)',
+        vendorName: vendorLabel,
+        driverName: assignedDriver,
+        vehicle: (vehicleOverride != null && vehicleOverride.trim().isNotEmpty)
+            ? vehicleOverride.trim()
+            : o.vehicle,
         docs: o.docs.copyWith(suratJalan: true),
       ),
+    );
+    pushNotification(
+      'Hybrid Dispatch Admin • $orderId',
+      'Ditugaskan ke ${chosenVendor.name} ($assignedDriver).',
     );
     unawaited(
       _backend.updateOrderFields(orderId, {
         'status': OrderStatus.inTransit.name,
         'stepIndex': 3,
-        'vendorName': 'Mitra Angkut Merapi (Assigned Hybrid)',
-        'driverName': 'Budi Santoso (AD 8812 KM)',
+        'vendorName': vendorLabel,
+        'driverName': assignedDriver,
+        if (vehicleOverride != null && vehicleOverride.trim().isNotEmpty)
+          'vehicle': vehicleOverride.trim(),
         'docs.suratJalan': true,
+      }).catchError((_) {}),
+    );
+    notifyListeners();
+  }
+
+  /// Slide 8 & 10 (Fase 5): Direct per-order edit of modal, extra cost, and sell price.
+  void adminUpdateOrderFinancials({
+    required String orderId,
+    required int modalPrice,
+    required int extraCost,
+    required int sellPrice,
+  }) {
+    _repository.updateOrder(
+      orderId,
+      (o) => o.copyWith(
+        modalPrice: modalPrice,
+        extraCost: extraCost,
+        sellPrice: sellPrice,
+      ),
+    );
+    pushNotification(
+      'Biaya & Margin Diperbarui • $orderId',
+      'Modal Rp $modalPrice • Tambahan Rp $extraCost • Jual Rp $sellPrice.',
+    );
+    unawaited(
+      _backend.updateOrderFields(orderId, {
+        'modalPrice': modalPrice,
+        'extraCost': extraCost,
+        'sellPrice': sellPrice,
       }).catchError((_) {}),
     );
     notifyListeners();
@@ -836,6 +1277,85 @@ class AppViewModel extends ChangeNotifier {
 
   void verifyVendor(String vendorId) {
     _repository.verifyVendor(vendorId);
+    unawaited(
+      _backend
+          .updateVendorFields(vendorId, {'verified': true}).catchError((_) {}),
+    );
+    notifyListeners();
+  }
+
+  void toggleVendorAvailability(String vendorId) {
+    _repository.toggleVendorAvailability(vendorId);
+    final v = _repository.vendors.firstWhere((e) => e.id == vendorId);
+    unawaited(
+      _backend.updateVendorFields(
+        vendorId,
+        {'available': v.available},
+      ).catchError((_) {}),
+    );
+    notifyListeners();
+  }
+
+  void addVendor(VendorPartner vendor) {
+    _repository.addVendor(vendor);
+    pushNotification(
+      'Vendor Baru Ditambahkan',
+      '${vendor.name} (${vendor.region}) masuk database mitra.',
+    );
+    unawaited(_backend.saveVendor(vendor).catchError((_) {}));
+    notifyListeners();
+  }
+
+  void verifyUserAccount(String uid) {
+    _repository.verifyUser(uid);
+    unawaited(_backend.verifyUserAccount(uid).catchError((_) {}));
+    notifyListeners();
+  }
+
+  void reportOrderIssue({
+    required String orderId,
+    required String reporter,
+    required String category,
+    required String description,
+  }) {
+    final issue = OrderIssue(
+      id: 'ISS-${(_repository.issues.length + 1).toString().padLeft(2, '0')}',
+      orderId: orderId,
+      reporter: reporter,
+      category: category,
+      description: description.trim(),
+      status: 'open',
+      createdAtLabel: 'Hari ini, ${_nowTimeLabel()}',
+    );
+    _repository.addIssue(issue);
+    pushNotification(
+      'Kendala Baru Dilaporkan • $orderId',
+      '$category: ${issue.description}',
+    );
+    unawaited(_backend.saveIssue(issue).catchError((_) {}));
+    notifyListeners();
+  }
+
+  void resolveOrderIssue(String issueId, String resolutionNote) {
+    final note = resolutionNote.trim().isEmpty
+        ? 'Ditangani oleh tim operasional Sarana Hijau'
+        : resolutionNote.trim();
+    _repository.resolveIssue(issueId, note);
+    final resolved = _repository.issues.firstWhere((i) => i.id == issueId);
+    pushNotification('Kendala Selesai • ${resolved.orderId}', note);
+    unawaited(_backend.saveIssue(resolved).catchError((_) {}));
+    notifyListeners();
+  }
+
+  void saveVehicleTariff(VehicleCatalogItem updated) {
+    _repository.saveVehicle(updated);
+    unawaited(_backend.saveVehicleCatalog(updated).catchError((_) {}));
+    notifyListeners();
+  }
+
+  void addCommodity(CommodityCatalogItem item) {
+    _repository.addCommodity(item);
+    unawaited(_backend.saveCommodityCatalog(item).catchError((_) {}));
     notifyListeners();
   }
 

@@ -2,6 +2,16 @@ enum AppRole { customer, vendor, admin, design }
 
 enum CustomerMode { pertanian, umum }
 
+enum CargoCondition {
+  segar('Segar / Mudah Busuk'),
+  bibitHidup('Bibit / Tanaman Hidup'),
+  kering('Kering / Karungan'),
+  fragile('Fragile / Mudah Pecah');
+
+  const CargoCondition(this.label);
+  final String label;
+}
+
 enum BookingTimeType {
   cepat('Cepat', 'Jemput ±35 mnt'),
   terjadwal('Terjadwal', 'Pilih tanggal & jam'),
@@ -50,6 +60,10 @@ class VehicleCatalogItem {
     required this.perKmRate,
     required this.fullDayFare,
     required this.agriNote,
+    this.maxVolumeM3 = 6.0,
+    this.maxHeightCm = 170,
+    this.supportsOffroad = true,
+    this.supportsCooling = false,
   });
 
   final String id;
@@ -61,6 +75,41 @@ class VehicleCatalogItem {
   final int perKmRate;
   final int fullDayFare;
   final String agriNote;
+  final double maxVolumeM3;
+  final int maxHeightCm;
+  final bool supportsOffroad;
+  final bool supportsCooling;
+
+  VehicleCatalogItem copyWith({
+    String? name,
+    String? shortName,
+    int? maxWeightKg,
+    String? dimensions,
+    int? baseFare,
+    int? perKmRate,
+    int? fullDayFare,
+    String? agriNote,
+    double? maxVolumeM3,
+    int? maxHeightCm,
+    bool? supportsOffroad,
+    bool? supportsCooling,
+  }) {
+    return VehicleCatalogItem(
+      id: id,
+      name: name ?? this.name,
+      shortName: shortName ?? this.shortName,
+      maxWeightKg: maxWeightKg ?? this.maxWeightKg,
+      dimensions: dimensions ?? this.dimensions,
+      baseFare: baseFare ?? this.baseFare,
+      perKmRate: perKmRate ?? this.perKmRate,
+      fullDayFare: fullDayFare ?? this.fullDayFare,
+      agriNote: agriNote ?? this.agriNote,
+      maxVolumeM3: maxVolumeM3 ?? this.maxVolumeM3,
+      maxHeightCm: maxHeightCm ?? this.maxHeightCm,
+      supportsOffroad: supportsOffroad ?? this.supportsOffroad,
+      supportsCooling: supportsCooling ?? this.supportsCooling,
+    );
+  }
 }
 
 class PriceBreakdown {
@@ -114,6 +163,47 @@ class ShipmentDocs {
   }
 }
 
+class VendorBid {
+  const VendorBid({
+    required this.id,
+    required this.orderId,
+    required this.vendorId,
+    required this.vendorName,
+    required this.vehicle,
+    required this.offerPrice,
+    required this.etaPickup,
+    required this.note,
+    required this.createdAtLabel,
+    this.status = 'pending',
+  });
+
+  final String id;
+  final String orderId;
+  final String vendorId;
+  final String vendorName;
+  final String vehicle;
+  final int offerPrice;
+  final String etaPickup;
+  final String note;
+  final String createdAtLabel;
+  final String status; // 'pending' | 'accepted' | 'rejected'
+
+  VendorBid copyWith({String? status}) {
+    return VendorBid(
+      id: id,
+      orderId: orderId,
+      vendorId: vendorId,
+      vendorName: vendorName,
+      vehicle: vehicle,
+      offerPrice: offerPrice,
+      etaPickup: etaPickup,
+      note: note,
+      createdAtLabel: createdAtLabel,
+      status: status ?? this.status,
+    );
+  }
+}
+
 class ShipmentOrder {
   const ShipmentOrder({
     required this.id,
@@ -138,6 +228,23 @@ class ShipmentOrder {
     required this.eta,
     this.stops = const [],
     this.paymentMethod = PaymentMethod.virtualAccount,
+    this.quantity = 1,
+    this.quantityUnit = 'Keranjang',
+    this.lengthCm = 200,
+    this.widthCm = 140,
+    this.heightCm = 140,
+    this.cargoCondition = 'Segar / Mudah Busuk',
+    this.pickupLat = -7.2246,
+    this.pickupLng = 110.3712,
+    this.dropoffLat = -6.2906,
+    this.dropoffLng = 106.8669,
+    this.rating = 0,
+    this.reviewNote = '',
+    this.recipientName = '',
+    this.epodNote = '',
+    this.epodSigned = false,
+    this.pickupPhotoLabel = '',
+    this.bids = const [],
   });
 
   final String id;
@@ -162,18 +269,48 @@ class ShipmentOrder {
   final ShipmentDocs docs;
   final String eta;
   final PaymentMethod paymentMethod;
+  final int quantity;
+  final String quantityUnit;
+  final int lengthCm;
+  final int widthCm;
+  final int heightCm;
+  final String cargoCondition;
+  final double pickupLat;
+  final double pickupLng;
+  final double dropoffLat;
+  final double dropoffLng;
+  final int rating;
+  final String reviewNote;
+  final String recipientName;
+  final String epodNote;
+  final bool epodSigned;
+  final String pickupPhotoLabel;
+  final List<VendorBid> bids;
+
+  double get volumeM3 => (lengthCm * widthCm * heightCm) / 1000000.0;
 
   int get netMargin => sellPrice - modalPrice - extraCost;
 
   double get marginPercent => sellPrice == 0 ? 0 : (netMargin / sellPrice) * 100;
 
   ShipmentOrder copyWith({
+    String? vehicle,
     OrderStatus? status,
     int? stepIndex,
     String? vendorName,
     String? driverName,
+    int? modalPrice,
+    int? sellPrice,
+    int? extraCost,
     ShipmentDocs? docs,
     String? eta,
+    int? rating,
+    String? reviewNote,
+    String? recipientName,
+    String? epodNote,
+    bool? epodSigned,
+    String? pickupPhotoLabel,
+    List<VendorBid>? bids,
   }) {
     return ShipmentOrder(
       id: id,
@@ -185,19 +322,36 @@ class ShipmentOrder {
       stops: stops,
       distanceKm: distanceKm,
       weightKg: weightKg,
-      vehicle: vehicle,
+      vehicle: vehicle ?? this.vehicle,
       roadAccess: roadAccess,
       tags: tags,
       status: status ?? this.status,
       stepIndex: stepIndex ?? this.stepIndex,
       vendorName: vendorName ?? this.vendorName,
       driverName: driverName ?? this.driverName,
-      modalPrice: modalPrice,
-      sellPrice: sellPrice,
-      extraCost: extraCost,
+      modalPrice: modalPrice ?? this.modalPrice,
+      sellPrice: sellPrice ?? this.sellPrice,
+      extraCost: extraCost ?? this.extraCost,
       docs: docs ?? this.docs,
       eta: eta ?? this.eta,
       paymentMethod: paymentMethod,
+      quantity: quantity,
+      quantityUnit: quantityUnit,
+      lengthCm: lengthCm,
+      widthCm: widthCm,
+      heightCm: heightCm,
+      cargoCondition: cargoCondition,
+      pickupLat: pickupLat,
+      pickupLng: pickupLng,
+      dropoffLat: dropoffLat,
+      dropoffLng: dropoffLng,
+      rating: rating ?? this.rating,
+      reviewNote: reviewNote ?? this.reviewNote,
+      recipientName: recipientName ?? this.recipientName,
+      epodNote: epodNote ?? this.epodNote,
+      epodSigned: epodSigned ?? this.epodSigned,
+      pickupPhotoLabel: pickupPhotoLabel ?? this.pickupPhotoLabel,
+      bids: bids ?? this.bids,
     );
   }
 }
@@ -215,6 +369,8 @@ class VendorPartner {
     required this.priceFactor,
     required this.etaPickup,
     required this.verified,
+    this.coverageArea = 'Lintas Provinsi (hingga 500 km)',
+    this.available = true,
   });
 
   final String id;
@@ -228,20 +384,30 @@ class VendorPartner {
   final double priceFactor;
   final String etaPickup;
   final bool verified;
+  final String coverageArea;
+  final bool available;
 
-  VendorPartner copyWith({bool? verified}) {
+  VendorPartner copyWith({
+    bool? verified,
+    bool? available,
+    String? coverageArea,
+    String? fleet,
+    String? etaPickup,
+  }) {
     return VendorPartner(
       id: id,
       name: name,
       region: region,
       pool: pool,
-      fleet: fleet,
+      fleet: fleet ?? this.fleet,
       rating: rating,
       trips: trips,
       specialization: specialization,
       priceFactor: priceFactor,
-      etaPickup: etaPickup,
+      etaPickup: etaPickup ?? this.etaPickup,
       verified: verified ?? this.verified,
+      coverageArea: coverageArea ?? this.coverageArea,
+      available: available ?? this.available,
     );
   }
 }
@@ -276,6 +442,11 @@ class BookingDraft {
     required this.useInstantFixedPrice,
     required this.selectedVendorId,
     required this.paymentMethod,
+    this.quantity = 28,
+    this.quantityUnit = 'Keranjang',
+    this.lengthCm = 220,
+    this.widthCm = 150,
+    this.cargoCondition = CargoCondition.segar,
   });
 
   final String pickup;
@@ -295,7 +466,12 @@ class BookingDraft {
   final String scheduleTime;
   final String cargoType;
   final int weightKg;
+  final int quantity;
+  final String quantityUnit;
+  final int lengthCm;
+  final int widthCm;
   final int heightCm;
+  final CargoCondition cargoCondition;
   final String packing;
   final bool needVentilasi;
   final bool needTerpal;
@@ -308,6 +484,8 @@ class BookingDraft {
   final PaymentMethod paymentMethod;
 
   bool get hasMultiStop => stops.isNotEmpty;
+
+  double get volumeM3 => (lengthCm * widthCm * heightCm) / 1000000.0;
 
   String get formattedDuration {
     final h = durationMinutes ~/ 60;
@@ -334,7 +512,12 @@ class BookingDraft {
     String? scheduleTime,
     String? cargoType,
     int? weightKg,
+    int? quantity,
+    String? quantityUnit,
+    int? lengthCm,
+    int? widthCm,
     int? heightCm,
+    CargoCondition? cargoCondition,
     String? packing,
     bool? needVentilasi,
     bool? needTerpal,
@@ -364,7 +547,12 @@ class BookingDraft {
       scheduleTime: scheduleTime ?? this.scheduleTime,
       cargoType: cargoType ?? this.cargoType,
       weightKg: weightKg ?? this.weightKg,
+      quantity: quantity ?? this.quantity,
+      quantityUnit: quantityUnit ?? this.quantityUnit,
+      lengthCm: lengthCm ?? this.lengthCm,
+      widthCm: widthCm ?? this.widthCm,
       heightCm: heightCm ?? this.heightCm,
+      cargoCondition: cargoCondition ?? this.cargoCondition,
       packing: packing ?? this.packing,
       needVentilasi: needVentilasi ?? this.needVentilasi,
       needTerpal: needTerpal ?? this.needTerpal,
@@ -407,4 +595,112 @@ class FleetUnit {
   final String capacityLabel;
   final List<String> specs;
   final bool verified;
+}
+
+class OrderIssue {
+  const OrderIssue({
+    required this.id,
+    required this.orderId,
+    required this.reporter,
+    required this.category,
+    required this.description,
+    required this.status,
+    required this.createdAtLabel,
+    this.resolutionNote = '',
+  });
+
+  final String id;
+  final String orderId;
+  final String reporter;
+  final String category;
+  final String description;
+  final String status; // 'open' | 'resolved'
+  final String createdAtLabel;
+  final String resolutionNote;
+
+  OrderIssue copyWith({String? status, String? resolutionNote}) {
+    return OrderIssue(
+      id: id,
+      orderId: orderId,
+      reporter: reporter,
+      category: category,
+      description: description,
+      status: status ?? this.status,
+      createdAtLabel: createdAtLabel,
+      resolutionNote: resolutionNote ?? this.resolutionNote,
+    );
+  }
+}
+
+class AppNotificationItem {
+  const AppNotificationItem({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.time,
+    this.read = false,
+  });
+
+  final String id;
+  final String title;
+  final String body;
+  final String time;
+  final bool read;
+
+  AppNotificationItem copyWith({bool? read}) {
+    return AppNotificationItem(
+      id: id,
+      title: title,
+      body: body,
+      time: time,
+      read: read ?? this.read,
+    );
+  }
+}
+
+class AppUserAccount {
+  const AppUserAccount({
+    required this.uid,
+    required this.name,
+    required this.email,
+    required this.role,
+    required this.region,
+    required this.verified,
+  });
+
+  final String uid;
+  final String name;
+  final String email;
+  final String role; // 'customer' | 'driver'
+  final String region;
+  final bool verified;
+
+  AppUserAccount copyWith({bool? verified}) {
+    return AppUserAccount(
+      uid: uid,
+      name: name,
+      email: email,
+      role: role,
+      region: region,
+      verified: verified ?? this.verified,
+    );
+  }
+}
+
+class CommodityCatalogItem {
+  const CommodityCatalogItem({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.defaultCondition,
+    required this.defaultPacking,
+    required this.handlingHint,
+  });
+
+  final String id;
+  final String name;
+  final String category; // 'Pertanian' | 'Umum'
+  final CargoCondition defaultCondition;
+  final String defaultPacking;
+  final String handlingHint;
 }

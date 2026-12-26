@@ -13,18 +13,27 @@ class CustomerBookTab extends StatelessWidget {
 
   final AppViewModel viewModel;
 
-  static const _cargoTypes = [
-    'Hasil Kebun / Buah & Sayur',
-    'Bibit & Benih Tanaman',
-    'Pupuk & Sarpras Tani',
-    'Barang Umum',
-  ];
-
-  static const _packingTypes = [
+  static const _packingTypesPertanian = [
     'Keranjang Plastik',
     'Karung 50kg',
     'Krat Kayu',
     'Polibag / Rak Bibit',
+  ];
+
+  static const _packingTypesUmum = [
+    'Kardus / Palet',
+    'Krat Kayu',
+    'Karung 50kg',
+    'Ikat / Curah Terpal',
+  ];
+
+  static const _unitTypes = [
+    'Keranjang',
+    'Karung',
+    'Polibag',
+    'Koli',
+    'Palet',
+    'Unit',
   ];
 
   @override
@@ -114,12 +123,20 @@ class CustomerBookTab extends StatelessWidget {
     final b = viewModel.booking;
     final selectedVehicle = viewModel.selectedVehicle;
     final recommended = viewModel.recommendedVehicle;
+    final isPertanian = viewModel.customerMode == CustomerMode.pertanian;
+    final cargoOptions =
+        viewModel.activeModeCommodities.map((c) => c.name).toList();
+    final packingOptions =
+        isPertanian ? _packingTypesPertanian : _packingTypesUmum;
+    final needsAttention = viewModel.isOverweightForSelectedVehicle ||
+        viewModel.isOverVolumeOrHeightForSelectedVehicle ||
+        viewModel.isRoadWarningForSelectedVehicle;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Overweight warning banner with 1-tap auto-upgrade
-        if (viewModel.isOverweightForSelectedVehicle) ...[
+        // Smart Capacity / Volume / Road Access Warning Banner (Slide 8)
+        if (needsAttention) ...[
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -137,7 +154,11 @@ class CustomerBookTab extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Berat ${b.weightKg} kg melebihi kapasitas ${selectedVehicle.shortName} (${selectedVehicle.maxWeightKg} kg).',
+                    viewModel.isOverweightForSelectedVehicle
+                        ? 'Berat ${b.weightKg} kg melebihi kapasitas ${selectedVehicle.shortName} (${selectedVehicle.maxWeightKg} kg).'
+                        : viewModel.isOverVolumeOrHeightForSelectedVehicle
+                            ? 'Dimensi/volume (${b.volumeM3.toStringAsFixed(1)} m³, T ${b.heightCm} cm) melebihi bak ${selectedVehicle.shortName}.'
+                            : 'Akses ${b.roadAccess.label} kurang cocok untuk ${selectedVehicle.shortName}.',
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -145,10 +166,11 @@ class CustomerBookTab extends StatelessWidget {
                     ),
                   ),
                 ),
-                TextButton(
-                  onPressed: () => viewModel.selectVehicle(recommended.id),
-                  child: Text('Ganti ${recommended.shortName}'),
-                ),
+                if (recommended.id != selectedVehicle.id)
+                  TextButton(
+                    onPressed: () => viewModel.selectVehicle(recommended.id),
+                    child: Text('Ganti ${recommended.shortName}'),
+                  ),
               ],
             ),
           ),
@@ -171,14 +193,21 @@ class CustomerBookTab extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Pilih layanan ekstra sesuai kebutuhan muatan kebun/tani Anda.',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.mutedText),
+                Text(
+                  isPertanian
+                      ? 'Pilih layanan ekstra sesuai kebutuhan muatan kebun/tani Anda.'
+                      : 'Pilih layanan ekstra sesuai kebutuhan pengiriman barang umum Anda.',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.mutedText,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _AddonTile(
                   title: 'Tenaga Bongkar Muat (Kuli)',
-                  subtitle: 'Bantuan angkat di kebun & pasar tujuan',
+                  subtitle: isPertanian
+                      ? 'Bantuan angkat di kebun & pasar tujuan'
+                      : 'Bantuan muat di gudang & lokasi tujuan',
                   priceText: '+Rp 150.000',
                   value: b.needKuli,
                   onChanged: (v) =>
@@ -209,7 +238,7 @@ class CustomerBookTab extends StatelessWidget {
                       .updateBooking((d) => d.copyWith(needPendingin: v)),
                 ),
                 _AddonTile(
-                  title: 'Asuransi Muatan Hasil Tani',
+                  title: 'Asuransi Muatan',
                   subtitle: 'Perlindungan kerusakan & risiko perjalanan',
                   priceText: '+Rp 45.000',
                   value: b.needAsuransi,
@@ -232,40 +261,140 @@ class CustomerBookTab extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Detail Muatan Pertanian
+        // Slide 8: Complete Cargo Detail Form (Jenis, Jumlah, Berat, Dimensi P×L×T, Kondisi, Packing)
         Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Detail Muatan Pertanian',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.forestSlate,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isPertanian
+                            ? 'Detail Muatan Pertanian'
+                            : 'Detail Muatan Umum',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.forestSlate,
+                        ),
+                      ),
+                    ),
+                    StatusPill(
+                      label: 'Vol ${b.volumeM3.toStringAsFixed(1)} m³',
+                      backgroundColor: AppColors.softGreen,
+                      textColor: AppColors.primaryLeafGreen,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  initialValue: _cargoTypes.contains(b.cargoType)
+                  initialValue: cargoOptions.contains(b.cargoType)
                       ? b.cargoType
-                      : _cargoTypes.first,
+                      : cargoOptions.first,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Jenis Komoditas',
+                  decoration: InputDecoration(
+                    labelText:
+                        isPertanian ? 'Jenis Komoditas' : 'Jenis Barang Umum',
                   ),
                   style: const TextStyle(
                     fontSize: 12.5,
                     color: AppColors.forestSlate,
                   ),
-                  items: _cargoTypes
+                  items: cargoOptions
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
                   onChanged: (v) {
                     if (v != null) {
                       viewModel.updateBooking((d) => d.copyWith(cargoType: v));
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+                // Jumlah & Satuan + Kondisi Barang (Slide 8)
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        key: ValueKey('qty-${b.quantity}'),
+                        initialValue: b.quantity.toString(),
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5),
+                        decoration: const InputDecoration(
+                          labelText: 'Jumlah',
+                        ),
+                        onChanged: (v) {
+                          final parsed = int.tryParse(v);
+                          if (parsed != null && parsed > 0) {
+                            viewModel.updateBooking(
+                              (d) => d.copyWith(quantity: parsed),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 3,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _unitTypes.contains(b.quantityUnit)
+                            ? b.quantityUnit
+                            : _unitTypes.first,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Satuan',
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.forestSlate,
+                        ),
+                        items: _unitTypes
+                            .map(
+                              (u) => DropdownMenuItem(
+                                value: u,
+                                child: Text(u, overflow: TextOverflow.ellipsis),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            viewModel.updateBooking(
+                              (d) => d.copyWith(quantityUnit: v),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<CargoCondition>(
+                  initialValue: b.cargoCondition,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Kondisi & Karakter Muatan',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.forestSlate,
+                  ),
+                  items: CargoCondition.values
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c,
+                          child: Text(c.label),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      viewModel.updateBooking(
+                        (d) => d.copyWith(cargoCondition: v),
+                      );
                     }
                   },
                 ),
@@ -302,8 +431,49 @@ class CustomerBookTab extends StatelessWidget {
                     (d) => d.copyWith(weightKg: (val / 100).round() * 100),
                   ),
                 ),
+                // Dimensi P x L x T (cm)
                 Row(
                   children: [
+                    Expanded(
+                      child: TextFormField(
+                        key: ValueKey('len-${b.lengthCm}'),
+                        initialValue: b.lengthCm.toString(),
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5),
+                        decoration: const InputDecoration(
+                          labelText: 'Panjang (cm)',
+                        ),
+                        onChanged: (v) {
+                          final parsed = int.tryParse(v);
+                          if (parsed != null && parsed > 0) {
+                            viewModel.updateBooking(
+                              (d) => d.copyWith(lengthCm: parsed),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        key: ValueKey('wid-${b.widthCm}'),
+                        initialValue: b.widthCm.toString(),
+                        keyboardType: TextInputType.number,
+                        style: const TextStyle(fontSize: 12.5),
+                        decoration: const InputDecoration(
+                          labelText: 'Lebar (cm)',
+                        ),
+                        onChanged: (v) {
+                          final parsed = int.tryParse(v);
+                          if (parsed != null && parsed > 0) {
+                            viewModel.updateBooking(
+                              (d) => d.copyWith(widthCm: parsed),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: TextFormField(
                         key: ValueKey('height-${b.heightCm}'),
@@ -315,7 +485,7 @@ class CustomerBookTab extends StatelessWidget {
                         ),
                         onChanged: (v) {
                           final parsed = int.tryParse(v);
-                          if (parsed != null) {
+                          if (parsed != null && parsed > 0) {
                             viewModel.updateBooking(
                               (d) => d.copyWith(heightCm: parsed),
                             );
@@ -323,38 +493,36 @@ class CustomerBookTab extends StatelessWidget {
                         },
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _packingTypes.contains(b.packing)
-                            ? b.packing
-                            : _packingTypes.first,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Packing',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.forestSlate,
-                        ),
-                        items: _packingTypes
-                            .map(
-                              (p) => DropdownMenuItem(
-                                value: p,
-                                child: Text(p, overflow: TextOverflow.ellipsis),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) {
-                            viewModel.updateBooking(
-                              (d) => d.copyWith(packing: v),
-                            );
-                          }
-                        },
-                      ),
-                    ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: packingOptions.contains(b.packing)
+                      ? b.packing
+                      : packingOptions.first,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Kebutuhan Packing',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.forestSlate,
+                  ),
+                  items: packingOptions
+                      .map(
+                        (p) => DropdownMenuItem(
+                          value: p,
+                          child: Text(p, overflow: TextOverflow.ellipsis),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      viewModel.updateBooking(
+                        (d) => d.copyWith(packing: v),
+                      );
+                    }
+                  },
                 ),
               ],
             ),
@@ -426,7 +594,7 @@ class CustomerBookTab extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _SelectableOption(
-                        label: 'Pilih Vendor Wilayah',
+                        label: 'Bandingkan Vendor',
                         selected: !b.useInstantFixedPrice,
                         onTap: () => viewModel.updateBooking(
                           (d) => d.copyWith(useInstantFixedPrice: false),
@@ -440,9 +608,10 @@ class CustomerBookTab extends StatelessWidget {
           ),
         ),
 
+        // Slide 8: Complete Vendor Comparison Cards (harga, ketersediaan, kendaraan, jangkauan, pengalaman)
         if (!b.useInstantFixedPrice) ...[
           const SizedBox(height: 12),
-          ...viewModel.vendors.take(3).map((v) {
+          ...viewModel.vendors.map((v) {
             final vPrice =
                 viewModel.calculatePriceBreakdown(vendorFactor: v.priceFactor);
             final selected = b.selectedVendorId == v.id;
@@ -465,37 +634,77 @@ class CustomerBookTab extends StatelessWidget {
                       width: selected ? 2 : 1,
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
                               v.name,
                               style: const TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.forestSlate,
                               ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            Text(
-                              '${v.pool} • ★ ${v.rating}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.mutedText,
-                              ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            formatRupiah(vPrice.total),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primaryLeafGreen,
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Armada: ${v.fleet}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.forestSlate,
                         ),
                       ),
                       Text(
-                        formatRupiah(vPrice.total),
+                        '${v.pool} • ${v.coverageArea}',
                         style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryLeafGreen,
+                          fontSize: 11,
+                          color: AppColors.mutedText,
                         ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          StatusPill(
+                            label: v.available
+                                ? 'Tersedia • ETA ${v.etaPickup}'
+                                : 'Antrean Penuh',
+                            backgroundColor: v.available
+                                ? AppColors.softGreen
+                                : AppColors.softGold,
+                            textColor: v.available
+                                ? AppColors.primaryLeafGreen
+                                : AppColors.harvestGoldText,
+                          ),
+                          StatusPill(
+                            label: '★ ${v.rating} (${v.trips} trip)',
+                            backgroundColor: AppColors.softBlue,
+                            textColor: AppColors.controlSlateBlue,
+                          ),
+                          StatusPill(
+                            label: v.specialization,
+                            backgroundColor: AppColors.dividerLight,
+                            textColor: AppColors.forestSlate,
+                          ),
+                        ],
                       ),
                     ],
                   ),
