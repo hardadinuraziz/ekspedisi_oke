@@ -608,13 +608,15 @@ class AdminView extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: DataTable(
+              columnSpacing: 16,
+              horizontalMargin: 14,
               headingRowColor: WidgetStateProperty.all(AppColors.mintCanvas),
               columns: const [
                 DataColumn(label: Text('Order')),
-                DataColumn(label: Text('Harga Modal'), numeric: true),
-                DataColumn(label: Text('Biaya Tambahan'), numeric: true),
-                DataColumn(label: Text('Harga Jual'), numeric: true),
-                DataColumn(label: Text('Margin Bersih'), numeric: true),
+                DataColumn(label: Text('Modal'), numeric: true),
+                DataColumn(label: Text('Tambahan'), numeric: true),
+                DataColumn(label: Text('Jual'), numeric: true),
+                DataColumn(label: Text('Margin'), numeric: true),
                 DataColumn(label: Text('Aksi')),
               ],
               rows: viewModel.orders
@@ -622,32 +624,44 @@ class AdminView extends StatelessWidget {
                     (o) => DataRow(
                       cells: [
                         DataCell(
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                o.id,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12.5,
+                          SizedBox(
+                            width: 155,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  o.id,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                              Text(
-                                o.commodity,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  color: AppColors.mutedText,
+                                Text(
+                                  o.commodity,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.mutedText,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                        DataCell(Text(formatRupiah(o.modalPrice))),
+                        DataCell(
+                          Text(
+                            formatRupiah(o.modalPrice),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
                         DataCell(
                           Text(
                             formatRupiah(o.extraCost),
                             style: const TextStyle(
+                              fontSize: 12,
                               color: AppColors.harvestGoldDark,
                             ),
                           ),
@@ -655,7 +669,10 @@ class AdminView extends StatelessWidget {
                         DataCell(
                           Text(
                             formatRupiah(o.sellPrice),
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         DataCell(
@@ -666,6 +683,7 @@ class AdminView extends StatelessWidget {
                               Text(
                                 formatRupiah(o.netMargin),
                                 style: const TextStyle(
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primaryLeafGreen,
                                 ),
@@ -673,7 +691,7 @@ class AdminView extends StatelessWidget {
                               Text(
                                 '${o.marginPercent.toStringAsFixed(1)}%',
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 10.5,
                                   color: AppColors.primaryLeafGreen,
                                 ),
                               ),
@@ -682,6 +700,13 @@ class AdminView extends StatelessWidget {
                         ),
                         DataCell(
                           TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              minimumSize: const Size(0, 32),
+                            ),
                             onPressed: () =>
                                 _showEditOrderFinancialsDialog(context, o),
                             child: const Text('Edit'),
