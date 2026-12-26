@@ -73,19 +73,7 @@ class _RecipientTrackingViewState extends State<RecipientTrackingView> {
                         Expanded(
                           child: Row(
                             children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryLeafGreen,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.verified_user_rounded,
-                                  color: Colors.white,
-                                  size: 19,
-                                ),
-                              ),
+                              const SaranaHijauMark(size: 34),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Column(

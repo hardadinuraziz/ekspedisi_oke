@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sarana_hijau/domain/models/logistics_models.dart';
 import 'package:sarana_hijau/ui/core/theme/app_theme.dart';
+import 'package:sarana_hijau/ui/core/widgets/shared_widgets.dart';
 import 'package:sarana_hijau/ui/features/admin/admin_view.dart';
 import 'package:sarana_hijau/ui/features/auth/auth_dialog.dart';
 import 'package:sarana_hijau/ui/features/customer/customer_view.dart';
@@ -58,10 +59,10 @@ class _AppTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badgeText = switch (portalRole) {
-      AppRole.vendor => 'Portal Mitra Driver',
-      AppRole.admin => 'Admin Control Tower',
-      _ => 'Logistik Pertanian & Umum',
+    final logoSubtitle = switch (portalRole) {
+      AppRole.vendor => 'MITRA DRIVER',
+      AppRole.admin => 'CONTROL TOWER',
+      _ => 'AGRI LOGISTICS',
     };
 
     return Container(
@@ -76,54 +77,9 @@ class _AppTopBar extends StatelessWidget {
               return Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLeafGreen,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.local_shipping_rounded,
-                          color: Colors.white,
-                          size: 19,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        'Sarana Hijau',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      if (!isCompact) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            badgeText,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.accentMintText,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                  SaranaHijauLogo(
+                    subtitle: logoSubtitle,
+                    markSize: isCompact ? 34 : 38,
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,

@@ -205,7 +205,7 @@ class _RouteMapBannerState extends State<RouteMapBanner> {
       _osmController.fitCamera(
         osm.CameraFit.bounds(
           bounds: bounds,
-          padding: const EdgeInsets.fromLTRB(34, 58, 34, 58),
+          padding: const EdgeInsets.fromLTRB(44, 72, 64, 66),
           maxZoom: 13.5,
         ),
       );
@@ -325,7 +325,7 @@ class _RouteMapBannerState extends State<RouteMapBanner> {
       options: osm.MapOptions(
         initialCameraFit: osm.CameraFit.bounds(
           bounds: bounds,
-          padding: const EdgeInsets.fromLTRB(34, 58, 34, 58),
+          padding: const EdgeInsets.fromLTRB(44, 72, 64, 66),
           maxZoom: 13.5,
         ),
         minZoom: 4,
@@ -706,4 +706,184 @@ class _SignaturePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SignaturePainter oldDelegate) => true;
 }
+
+/// Minimalist geometric vector emblem for Sarana Hijau:
+/// Combines an organic leaf silhouette (agriculture) with an upward-right
+/// logistics route arrow and a Harvest Gold precision destination dot.
+class SaranaHijauMark extends StatelessWidget {
+  const SaranaHijauMark({super.key, this.size = 38});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF288E5B), Color(0xFF144D31)],
+        ),
+        borderRadius: BorderRadius.circular(size * 0.29),
+        border: Border.all(
+          color: AppColors.accentMintText.withValues(alpha: 0.34),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0A2618).withValues(alpha: 0.32),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: CustomPaint(
+        painter: _SaranaHijauMarkPainter(),
+      ),
+    );
+  }
+}
+
+class _SaranaHijauMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Organic leaf silhouette curving upward-right
+    final leafPath = Path()
+      ..moveTo(w * 0.25, h * 0.69)
+      ..cubicTo(w * 0.25, h * 0.40, w * 0.44, h * 0.25, w * 0.75, h * 0.25)
+      ..cubicTo(w * 0.75, h * 0.53, w * 0.59, h * 0.72, w * 0.31, h * 0.72)
+      ..close();
+
+    final leafPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: [Color(0xFFD6F3DF), Colors.white],
+      ).createShader(Rect.fromLTWH(0, 0, w, h))
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(leafPath, leafPaint);
+
+    // Negative-space dynamic route vein + forward arrow
+    final routePaint = Paint()
+      ..color = const Color(0xFF155234)
+      ..strokeWidth = w * 0.062
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    final routePath = Path()
+      ..moveTo(w * 0.28, h * 0.71)
+      ..quadraticBezierTo(w * 0.47, h * 0.53, w * 0.64, h * 0.36);
+    canvas.drawPath(routePath, routePaint);
+
+    final arrowHead = Path()
+      ..moveTo(w * 0.53, h * 0.36)
+      ..lineTo(w * 0.66, h * 0.34)
+      ..lineTo(w * 0.64, h * 0.47);
+    canvas.drawPath(arrowHead, routePaint);
+
+    // Harvest Gold precision destination node at leaf apex
+    final dotCenter = Offset(w * 0.75, h * 0.25);
+    canvas.drawCircle(
+      dotCenter,
+      w * 0.088,
+      Paint()..color = const Color(0xFF144D31),
+    );
+    canvas.drawCircle(
+      dotCenter,
+      w * 0.064,
+      Paint()..color = const Color(0xFFE6B35A),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Complete minimalist brand lockup: geometric vector emblem + dual-weight
+/// editorial wordmark + tracked micro-tagline.
+class SaranaHijauLogo extends StatelessWidget {
+  const SaranaHijauLogo({
+    super.key,
+    this.subtitle = 'AGRI LOGISTICS',
+    this.markSize = 36,
+  });
+
+  final String subtitle;
+  final double markSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SaranaHijauMark(size: markSize),
+        const SizedBox(width: 10),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Sarana ',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                      height: 1.05,
+                    ),
+                  ),
+                  TextSpan(
+                    text: 'Hijau',
+                    style: TextStyle(
+                      color: AppColors.accentMintText,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -0.2,
+                      height: 1.05,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 5,
+                  height: 5,
+                  decoration: const BoxDecoration(
+                    color: AppColors.harvestGold,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  subtitle.toUpperCase(),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.35,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 
