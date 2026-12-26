@@ -80,7 +80,7 @@ class _AppTopBar extends StatelessWidget {
                   Flexible(
                     child: SaranaHijauLogo(
                       subtitle: isCompact ? null : portalLabel,
-                      markSize: isCompact ? 26 : 28,
+                      markSize: isCompact ? 32 : 36,
                     ),
                   ),
                   Row(

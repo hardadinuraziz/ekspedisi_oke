@@ -707,70 +707,37 @@ class _SignaturePainter extends CustomPainter {
   bool shouldRepaint(covariant _SignaturePainter oldDelegate) => true;
 }
 
-/// Clean, flat geometric interlocking-S ribbon monogram for Sarana Hijau.
-/// Intentionally bare (no enclosing box, no gradient, no drop shadow) for a
-/// restrained, timeless brand mark.
+/// Deliveree-inspired vibrant emerald map-pin + express arrow-leaf brand mark
+/// rendered from a high-resolution transparent PNG asset.
 class SaranaHijauMark extends StatelessWidget {
-  const SaranaHijauMark({super.key, this.size = 28});
+  const SaranaHijauMark({super.key, this.size = 34});
 
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Image.asset(
+      'assets/images/logo_mark.png',
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _SaranaHijauMarkPainter(),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, _, _) => Icon(
+        Icons.location_on_rounded,
+        size: size,
+        color: const Color(0xFF27AE60),
       ),
     );
   }
 }
 
-class _SaranaHijauMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final strokeW = w * 0.165;
-
-    final topPaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = strokeW
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final bottomPaint = Paint()
-      ..color = const Color(0xFF4CC986)
-      ..strokeWidth = strokeW
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    // Upper interlocking S-ribbon (pure white)
-    final upper = Path()
-      ..moveTo(w * 0.78, h * 0.22)
-      ..cubicTo(w * 0.44, h * 0.10, w * 0.16, h * 0.24, w * 0.24, h * 0.45)
-      ..cubicTo(w * 0.30, h * 0.58, w * 0.52, h * 0.52, w * 0.64, h * 0.50);
-    canvas.drawPath(upper, topPaint);
-
-    // Lower 180-degree symmetric interlocking S-ribbon (fresh flat emerald)
-    final lower = Path()
-      ..moveTo(w * 0.22, h * 0.78)
-      ..cubicTo(w * 0.56, h * 0.90, w * 0.84, h * 0.76, w * 0.76, h * 0.55)
-      ..cubicTo(w * 0.70, h * 0.42, w * 0.48, h * 0.48, w * 0.36, h * 0.50);
-    canvas.drawPath(lower, bottomPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Minimalist horizontal brand lockup: bare geometric monogram + clean wordmark.
+/// Deliveree-style horizontal brand lockup: bold vibrant emerald pin emblem +
+/// clean rounded-feel geometric wordmark.
 class SaranaHijauLogo extends StatelessWidget {
   const SaranaHijauLogo({
     super.key,
     this.subtitle,
-    this.markSize = 26,
+    this.markSize = 32,
   });
 
   final String? subtitle;
@@ -783,32 +750,50 @@ class SaranaHijauLogo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SaranaHijauMark(size: markSize),
-        const SizedBox(width: 9),
-        const Text(
-          'Sarana Hijau',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 16.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.45,
-            height: 1.0,
+        const SizedBox(width: 7),
+        const Flexible(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Sarana ',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    height: 1.0,
+                  ),
+                ),
+                TextSpan(
+                  text: 'Hijau',
+                  style: TextStyle(
+                    color: Color(0xFF2ECC71),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
         if (subtitle != null && subtitle!.isNotEmpty) ...[
           const SizedBox(width: 8),
           Container(
             width: 1,
-            height: 13,
+            height: 14,
             color: Colors.white.withValues(alpha: 0.22),
           ),
           const SizedBox(width: 8),
           Text(
             subtitle!,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.68),
+              color: Colors.white.withValues(alpha: 0.72),
               fontSize: 11.5,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.1,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
