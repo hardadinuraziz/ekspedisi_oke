@@ -142,15 +142,25 @@ class FirebaseBackendService {
 
   // ================= ORDERS =================
 
-  Stream<List<ShipmentOrder>> watchOrders() {
+  Stream<List<ShipmentOrder>> watchOrders({String role = 'customer'}) {
     final db = _db;
-    if (db == null) return const Stream.empty();
-    return db
-        .collection('orders')
-        .orderBy('createdAt', descending: true)
-        .limit(50)
-        .snapshots()
-        .map(
+    final user = _auth?.currentUser;
+    if (db == null || user == null) return const Stream.empty();
+
+    Query<Map<String, dynamic>> query = db.collection('orders');
+    if (role == 'admin') {
+      query = query.orderBy('createdAt', descending: true).limit(50);
+    } else if (role == 'driver') {
+      query = query
+          .where('status', isEqualTo: 'pendingHybrid')
+          .limit(50);
+    } else {
+      query = query
+          .where('customerUid', isEqualTo: user.uid)
+          .limit(50);
+    }
+
+    return query.snapshots().map(
           (snap) => snap.docs
               .map((d) => _orderFromMap(d.data()))
               .whereType<ShipmentOrder>()
@@ -344,16 +354,28 @@ class FirebaseBackendService {
 
   Future<void> saveIssue(OrderIssue issue) async {
     final db = _db;
-    if (db == null) return;
+    final uid = _auth?.currentUser?.uid;
+    if (db == null || uid == null) return;
     await db.collection('issues').doc(issue.id).set({
       'id': issue.id,
       'orderId': issue.orderId,
+      'reporterUid': uid,
       'reporter': issue.reporter,
       'category': issue.category,
       'description': issue.description,
       'status': issue.status,
       'resolutionNote': issue.resolutionNote,
       'createdAtLabel': issue.createdAtLabel,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> resolveIssue(String issueId, String resolutionNote) async {
+    final db = _db;
+    if (db == null || _auth?.currentUser == null) return;
+    await db.collection('issues').doc(issueId).update({
+      'status': 'resolved',
+      'resolutionNote': resolutionNote,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

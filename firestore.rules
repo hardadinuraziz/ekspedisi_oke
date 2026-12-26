@@ -43,19 +43,15 @@ service cloud.firestore {
     }
 
     function getUserRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '');
     }
 
     function isAdmin() {
-      return isAuthenticated() &&
-             (('admin' in request.auth.token && request.auth.token.admin == true) ||
-              (hasUserDoc() && getUserRole() == 'admin'));
+      return hasUserDoc() && getUserRole() == 'admin';
     }
 
     function isDriver() {
-      return isAuthenticated() &&
-             (('role' in request.auth.token && request.auth.token.role == 'driver') ||
-              (hasUserDoc() && getUserRole() == 'driver'));
+      return hasUserDoc() && getUserRole() == 'driver';
     }
 
     function hasRequiredFields(fields) {
@@ -100,7 +96,7 @@ service cloud.firestore {
     }
 
     // ===============================================================
-    // Domain Validators
+    // Domain Validators (Used on BOTH create and update)
     // ===============================================================
 
     function isValidUser(data, uid) {
@@ -115,7 +111,22 @@ service cloud.firestore {
              data.createdAt is timestamp;
     }
 
-    function isValidOrder(data) {
+    function isValidOrderOptionalFields(data) {
+      return (!('quantity' in data) || (data.quantity is int && data.quantity >= 1 && data.quantity <= 1000000)) &&
+             (!('quantityUnit' in data) || isValidString(data.quantityUnit, 1, 40)) &&
+             (!('lengthCm' in data) || (data.lengthCm is int && data.lengthCm >= 1 && data.lengthCm <= 5000)) &&
+             (!('widthCm' in data) || (data.widthCm is int && data.widthCm >= 1 && data.widthCm <= 5000)) &&
+             (!('heightCm' in data) || (data.heightCm is int && data.heightCm >= 1 && data.heightCm <= 5000)) &&
+             (!('cargoCondition' in data) || isValidString(data.cargoCondition, 1, 80)) &&
+             (!('reviewNote' in data) || isValidString(data.reviewNote, 0, 500)) &&
+             (!('recipientName' in data) || isValidString(data.recipientName, 0, 120)) &&
+             (!('epodNote' in data) || isValidString(data.epodNote, 0, 500)) &&
+             (!('epodSigned' in data) || data.epodSigned is bool) &&
+             (!('pickupPhotoLabel' in data) || isValidString(data.pickupPhotoLabel, 0, 300)) &&
+             (!('bids' in data) || (data.bids is list && data.bids.size() <= 50));
+    }
+
+    function isValidOrder(data, orderId) {
       return hasRequiredFields([
                'id', 'customerUid', 'customer', 'category', 'commodity',
                'pickup', 'stops', 'dropoff',
@@ -139,6 +150,7 @@ service cloud.firestore {
                'bids', 'createdAt', 'updatedAt'
              ]) &&
              isValidString(data.id, 1, 64) &&
+             data.id == orderId &&
              isValidString(data.customerUid, 1, 128) &&
              isValidString(data.customer, 1, 120) &&
              isValidString(data.category, 1, 60) &&
@@ -168,7 +180,8 @@ service cloud.firestore {
              isValidString(data.paymentMethod, 1, 80) &&
              data.rating is int && data.rating >= 0 && data.rating <= 5 &&
              data.createdAt is timestamp &&
-             data.updatedAt is timestamp;
+             data.updatedAt is timestamp &&
+             isValidOrderOptionalFields(data);
     }
 
     function isValidOrderMessage(data) {
@@ -181,7 +194,7 @@ service cloud.firestore {
              data.createdAt is timestamp;
     }
 
-    function isValidVendor(data) {
+    function isValidVendor(data, vendorId) {
       return hasRequiredFields([
                'id', 'name', 'region', 'pool', 'fleet',
                'rating', 'trips', 'specialization', 'priceFactor',
@@ -193,6 +206,7 @@ service cloud.firestore {
                'etaPickup', 'verified', 'coverageArea', 'available'
              ]) &&
              isValidString(data.id, 1, 64) &&
+             data.id == vendorId &&
              isValidString(data.name, 1, 120) &&
              isValidString(data.region, 1, 80) &&
              isValidString(data.pool, 1, 150) &&
@@ -202,7 +216,74 @@ service cloud.firestore {
              isValidString(data.specialization, 1, 150) &&
              data.priceFactor is number && data.priceFactor > 0 && data.priceFactor <= 10 &&
              isValidString(data.etaPickup, 1, 60) &&
-             data.verified is bool;
+             data.verified is bool &&
+             (!('coverageArea' in data) || isValidString(data.coverageArea, 1, 200)) &&
+             (!('available' in data) || data.available is bool);
+    }
+
+    function isValidVehicle(data, vehicleId) {
+      return hasRequiredFields([
+               'id', 'name', 'shortName', 'maxWeightKg', 'dimensions',
+               'baseFare', 'perKmRate', 'fullDayFare', 'agriNote',
+               'maxVolumeM3', 'maxHeightCm', 'supportsOffroad', 'supportsCooling'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'name', 'shortName', 'maxWeightKg', 'dimensions',
+               'baseFare', 'perKmRate', 'fullDayFare', 'agriNote',
+               'maxVolumeM3', 'maxHeightCm', 'supportsOffroad', 'supportsCooling'
+             ]) &&
+             isValidString(data.id, 1, 64) &&
+             data.id == vehicleId &&
+             isValidString(data.name, 1, 120) &&
+             isValidString(data.shortName, 1, 60) &&
+             data.maxWeightKg is int && data.maxWeightKg > 0 && data.maxWeightKg <= 100000 &&
+             isValidString(data.dimensions, 1, 80) &&
+             data.baseFare is int && data.baseFare >= 0 && data.baseFare <= 100000000 &&
+             data.perKmRate is int && data.perKmRate >= 0 && data.perKmRate <= 10000000 &&
+             data.fullDayFare is int && data.fullDayFare >= 0 && data.fullDayFare <= 100000000 &&
+             isValidString(data.agriNote, 1, 200) &&
+             data.maxVolumeM3 is number && data.maxVolumeM3 > 0 && data.maxVolumeM3 <= 500 &&
+             data.maxHeightCm is int && data.maxHeightCm > 0 && data.maxHeightCm <= 1000 &&
+             data.supportsOffroad is bool &&
+             data.supportsCooling is bool;
+    }
+
+    function isValidCommodity(data, commodityId) {
+      return hasRequiredFields([
+               'id', 'name', 'category', 'defaultCondition', 'defaultPacking', 'handlingHint'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'name', 'category', 'defaultCondition', 'defaultPacking', 'handlingHint'
+             ]) &&
+             isValidString(data.id, 1, 64) &&
+             data.id == commodityId &&
+             isValidString(data.name, 1, 120) &&
+             data.category in ['Pertanian', 'Umum'] &&
+             data.defaultCondition in ['segar', 'bibitHidup', 'kering', 'fragile'] &&
+             isValidString(data.defaultPacking, 1, 80) &&
+             isValidString(data.handlingHint, 1, 240);
+    }
+
+    function isValidIssue(data, issueId) {
+      return hasRequiredFields([
+               'id', 'orderId', 'reporterUid', 'reporter', 'category',
+               'description', 'status', 'resolutionNote', 'createdAtLabel', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'id', 'orderId', 'reporterUid', 'reporter', 'category',
+               'description', 'status', 'resolutionNote', 'createdAtLabel', 'updatedAt'
+             ]) &&
+             isValidString(data.id, 1, 64) &&
+             data.id == issueId &&
+             isValidString(data.orderId, 1, 64) &&
+             isValidString(data.reporterUid, 1, 128) &&
+             isValidString(data.reporter, 1, 140) &&
+             isValidString(data.category, 1, 100) &&
+             isValidString(data.description, 1, 1000) &&
+             data.status in ['open', 'resolved'] &&
+             isValidString(data.resolutionNote, 0, 500) &&
+             isValidString(data.createdAtLabel, 1, 64) &&
+             data.updatedAt is timestamp;
     }
 
     // ===============================================================
@@ -215,6 +296,7 @@ service cloud.firestore {
                (resource.data.status == 'completed' &&
                 request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'reviewNote', 'updatedAt'])) ||
                (resource.data.status == 'pendingHybrid' &&
+                request.resource.data.status in ['pendingHybrid', 'inTransit'] &&
                 request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                   'status', 'stepIndex', 'vendorName', 'driverName', 'vehicle',
                   'sellPrice', 'modalPrice', 'eta', 'docs', 'bids', 'updatedAt'
@@ -226,7 +308,11 @@ service cloud.firestore {
       return isDriver() &&
              resource.data.status == 'pendingHybrid' &&
              (
-               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bids', 'updatedAt']) ||
+               (
+                 request.resource.data.status == 'pendingHybrid' &&
+                 request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bids', 'updatedAt']) &&
+                 request.resource.data.bids.size() == resource.data.get('bids', []).size() + 1
+               ) ||
                (
                  (resource.data.driverUid == '' || resource.data.driverUid == request.auth.uid) &&
                  request.resource.data.driverUid == request.auth.uid &&
@@ -263,7 +349,7 @@ service cloud.firestore {
              orderExists(orderId) &&
              (
                getOrder(orderId).customerUid == request.auth.uid ||
-               isDriver() ||
+               (isDriver() && getOrder(orderId).driverUid == request.auth.uid) ||
                isAdmin()
              );
     }
@@ -275,10 +361,16 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
 
+      // Prevent self-escalation to 'admin' and prevent self-verification on create
       allow create: if isAuthenticated() &&
                        isValidUser(request.resource.data, uid) &&
                        (
-                         (isOwner(uid) && uidUnchanged() && request.resource.data.role in ['customer', 'driver']) ||
+                         (
+                           isOwner(uid) &&
+                           uidUnchanged() &&
+                           request.resource.data.role in ['customer', 'driver'] &&
+                           (!('verified' in request.resource.data) || request.resource.data.verified == false)
+                         ) ||
                          isAdmin()
                        );
 
@@ -301,19 +393,19 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow read: if isAuthenticated() && (
         resource.data.customerUid == request.auth.uid ||
-        isDriver() ||
+        (isDriver() && (resource.data.status == 'pendingHybrid' || resource.data.driverUid == request.auth.uid)) ||
         isAdmin()
       );
 
       allow create: if isAuthenticated() &&
-                       isValidOrder(request.resource.data) &&
+                       isValidOrder(request.resource.data, orderId) &&
                        request.resource.data.customerUid == request.auth.uid &&
                        request.resource.data.status == 'pendingHybrid' &&
                        request.resource.data.driverUid == '' &&
                        request.resource.data.rating == 0;
 
       allow update: if isAuthenticated() &&
-                       isValidOrder(request.resource.data) &&
+                       isValidOrder(request.resource.data, orderId) &&
                        areImmutableFieldsUnchanged(['id', 'customerUid', 'createdAt']) &&
                        (
                          isCustomerOrderRatingOrBidAccept() ||
@@ -328,36 +420,50 @@ service cloud.firestore {
         allow read: if canAccessOrderMessages(orderId);
         allow create: if canAccessOrderMessages(orderId) &&
                          isValidOrderMessage(request.resource.data) &&
-                         request.resource.data.senderUid == request.auth.uid;
+                         request.resource.data.senderUid == request.auth.uid &&
+                         request.resource.data.fromCustomer == (getOrder(orderId).customerUid == request.auth.uid);
         allow update, delete: if false;
       }
     }
 
     match /vendors/{vendorId} {
       allow read: if isAuthenticated();
-      allow create: if isAdmin() && isValidVendor(request.resource.data);
+      allow create: if isAdmin() && isValidVendor(request.resource.data, vendorId);
       allow update: if isAdmin() &&
-                       isValidVendor(request.resource.data) &&
+                       isValidVendor(request.resource.data, vendorId) &&
                        areImmutableFieldsUnchanged(['id']);
       allow delete: if false;
     }
 
     match /vehicles/{vehicleId} {
       allow read: if isAuthenticated();
-      allow create, update: if isAdmin();
+      allow create: if isAdmin() && isValidVehicle(request.resource.data, vehicleId);
+      allow update: if isAdmin() &&
+                       isValidVehicle(request.resource.data, vehicleId) &&
+                       areImmutableFieldsUnchanged(['id']);
       allow delete: if false;
     }
 
     match /commodities/{commodityId} {
       allow read: if isAuthenticated();
-      allow create, update: if isAdmin();
+      allow create: if isAdmin() && isValidCommodity(request.resource.data, commodityId);
+      allow update: if isAdmin() &&
+                       isValidCommodity(request.resource.data, commodityId) &&
+                       areImmutableFieldsUnchanged(['id']);
       allow delete: if false;
     }
 
     match /issues/{issueId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAdmin();
+      allow read: if isAuthenticated() &&
+                     (resource.data.reporterUid == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() &&
+                       isValidIssue(request.resource.data, issueId) &&
+                       request.resource.data.reporterUid == request.auth.uid &&
+                       request.resource.data.status == 'open' &&
+                       request.resource.data.resolutionNote == '';
+      allow update: if isAdmin() &&
+                       isValidIssue(request.resource.data, issueId) &&
+                       areImmutableFieldsUnchanged(['id', 'orderId', 'reporterUid']);
       allow delete: if false;
     }
 

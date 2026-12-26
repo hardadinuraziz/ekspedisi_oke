@@ -198,33 +198,38 @@ class AppViewModel extends ChangeNotifier {
       _authSub = _backend.authStateChanges().listen(
         (profile) {
           _currentUser = profile;
-          notifyListeners();
-        },
-        onError: (_) {},
-      );
-
-      _ordersSub = _backend.watchOrders().listen(
-        (cloudList) {
-          _cloudOrdersSynced = true;
-          _cloudOrders = cloudList;
-          notifyListeners();
-        },
-        onError: (_) {
-          _cloudOrdersSynced = false;
-        },
-      );
-
-      _vendorsSub = _backend.watchVendors().listen(
-        (cloudVendors) {
-          if (cloudVendors.isNotEmpty) {
-            _repository.replaceVendors(cloudVendors);
-            notifyListeners();
+          _ordersSub?.cancel();
+          _vendorsSub?.cancel();
+          _chatSub?.cancel();
+          if (profile != null) {
+            _ordersSub = _backend.watchOrders(role: profile.role).listen(
+              (cloudList) {
+                _cloudOrdersSynced = true;
+                _cloudOrders = cloudList;
+                notifyListeners();
+              },
+              onError: (_) {
+                _cloudOrdersSynced = false;
+              },
+            );
+            _vendorsSub = _backend.watchVendors().listen(
+              (cloudVendors) {
+                if (cloudVendors.isNotEmpty) {
+                  _repository.replaceVendors(cloudVendors);
+                  notifyListeners();
+                }
+              },
+              onError: (_) {},
+            );
+            _watchActiveOrderChat(activeOrder.id);
+          } else {
+            _cloudOrdersSynced = false;
+            _cloudOrders = const [];
           }
+          notifyListeners();
         },
         onError: (_) {},
       );
-
-      _watchActiveOrderChat(activeOrder.id);
     }
 
     unawaited(recalculateRealRoute());
@@ -1071,15 +1076,18 @@ class AppViewModel extends ChangeNotifier {
       'Driver Menerima Tugas • $orderId',
       'Slamet Riyadi (CV Tani Express Jateng) menuju lokasi jemput.',
     );
-    unawaited(
-      _backend.updateOrderFields(orderId, {
-        'status': OrderStatus.inTransit.name,
-        'stepIndex': 3,
-        'vendorName': 'CV Tani Express Jateng',
-        'driverName': 'Slamet Riyadi (H 8421 CG)',
-        'docs.suratJalan': true,
-      }).catchError((_) {}),
-    );
+    if (_currentUser != null) {
+      unawaited(
+        _backend.updateOrderFields(orderId, {
+          'driverUid': _currentUser!.uid,
+          'status': OrderStatus.inTransit.name,
+          'stepIndex': 3,
+          'vendorName': 'CV Tani Express Jateng',
+          'driverName': 'Slamet Riyadi (H 8421 CG)',
+          'docs.suratJalan': true,
+        }).catchError((_) {}),
+      );
+    }
     _vendorTabIndex = 1;
     _driverActiveStep = 1;
     _pickupPhotoTaken = false;
@@ -1343,7 +1351,7 @@ class AppViewModel extends ChangeNotifier {
     _repository.resolveIssue(issueId, note);
     final resolved = _repository.issues.firstWhere((i) => i.id == issueId);
     pushNotification('Kendala Selesai • ${resolved.orderId}', note);
-    unawaited(_backend.saveIssue(resolved).catchError((_) {}));
+    unawaited(_backend.resolveIssue(issueId, note).catchError((_) {}));
     notifyListeners();
   }
 

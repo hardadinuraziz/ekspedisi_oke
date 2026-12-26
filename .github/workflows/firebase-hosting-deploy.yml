@@ -1,0 +1,50 @@
+name: Deploy Sarana Hijau to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies & verify
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Build Flutter Web (Release)
+        run: flutter build web --release
+
+      - name: Configure Google Maps runtime key (if secret set)
+        if: ${{ secrets.GOOGLE_MAPS_API_KEY != '' }}
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          printf 'window.GOOGLE_MAPS_API_KEY = "%s";\n' "$GOOGLE_MAPS_API_KEY" > build/web/maps_config.js
+
+      - name: Preserve live maps_config.js fallback
+        if: ${{ secrets.GOOGLE_MAPS_API_KEY == '' }}
+        run: |
+          curl -fsSL https://transport-tracker-aea2f.web.app/maps_config.js -o build/web/maps_config.js || true
+
+      - name: Deploy to Firebase Hosting (transport-tracker-aea2f)
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRANSPORT_TRACKER_AEA2F != '' }}
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TRANSPORT_TRACKER_AEA2F }}
+          channelId: live
+          projectId: transport-tracker-aea2f
