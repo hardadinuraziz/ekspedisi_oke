@@ -1,0 +1,493 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter_map/flutter_map.dart' as osm;
+import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
+import 'package:latlong2/latlong.dart' as ll;
+import 'package:material_ui/material_ui.dart';
+import 'package:sarana_hijau/ui/core/theme/app_theme.dart';
+
+/// Supplied at build/run time via `--dart-define=GOOGLE_MAPS_API_KEY=...`.
+const String kGoogleMapsApiKey = String.fromEnvironment('GOOGLE_MAPS_API_KEY');
+
+void showAppToast(
+  BuildContext context,
+  String message, {
+  Color backgroundColor = AppColors.primaryLeafGreen,
+}) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor: backgroundColor,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+}
+
+class StatusPill extends StatelessWidget {
+  const StatusPill({
+    super.key,
+    required this.label,
+    required this.backgroundColor,
+    required this.textColor,
+  });
+
+  final String label;
+  final Color backgroundColor;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}
+
+/// Interactive route map rendering official Google Maps (`google_maps_flutter`)
+/// with real Google Routes road-following polylines and tap-to-pin support,
+/// plus a safe OpenStreetMap fallback for keyless test runs.
+class RouteMapBanner extends StatefulWidget {
+  const RouteMapBanner({
+    super.key,
+    this.height,
+    this.originCoords = (-7.2246, 110.3712),
+    this.destCoords = (-6.2906, 106.8669),
+    this.stopCoords = const [],
+    this.routePath = const [],
+    this.showLiveTruck = true,
+    this.originLabel = 'Kebun Bandungan',
+    this.destLabel = 'Pasar Induk JKT',
+    this.bottomLeftText = 'Ventilasi OK • Terpal Terpasang',
+    this.bottomRightText = '1.400 kg',
+    this.topOverlay,
+    this.onMapTap,
+  });
+
+  final double? height;
+  final (double, double) originCoords;
+  final (double, double) destCoords;
+  final List<(double, double)> stopCoords;
+  final List<(double, double)> routePath;
+  final bool showLiveTruck;
+  final String originLabel;
+  final String destLabel;
+  final String bottomLeftText;
+  final String bottomRightText;
+  final Widget? topOverlay;
+  final void Function(double lat, double lng)? onMapTap;
+
+  @override
+  State<RouteMapBanner> createState() => _RouteMapBannerState();
+}
+
+class _RouteMapBannerState extends State<RouteMapBanner> {
+  final Completer<gmaps.GoogleMapController> _gmapCompleter =
+      Completer<gmaps.GoogleMapController>();
+  final osm.MapController _osmController = osm.MapController();
+  double _zoom = 7.2;
+
+  static const _liveTruckCoords = (-6.5450, 108.1650); // Tol Cipali KM 142
+
+  bool get _useGoogleMaps => kGoogleMapsApiKey.isNotEmpty;
+
+  @override
+  void didUpdateWidget(covariant RouteMapBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.originCoords != widget.originCoords ||
+        oldWidget.destCoords != widget.destCoords) {
+      unawaited(_fitCameraToRoute());
+    }
+  }
+
+  Future<void> _fitCameraToRoute() async {
+    if (!_useGoogleMaps || !_gmapCompleter.isCompleted) return;
+    final controller = await _gmapCompleter.future;
+    final midLat = (widget.originCoords.$1 + widget.destCoords.$1) / 2;
+    final midLng = (widget.originCoords.$2 + widget.destCoords.$2) / 2;
+    await controller.animateCamera(
+      gmaps.CameraUpdate.newLatLng(gmaps.LatLng(midLat, midLng)),
+    );
+  }
+
+  Future<void> _zoomBy(double delta) async {
+    final next = (_zoom + delta).clamp(5.0, 16.0);
+    setState(() => _zoom = next);
+    _osmController.move(_osmController.camera.center, next);
+  }
+
+  Widget _buildGoogleMap() {
+    final gmapPath = widget.routePath.isNotEmpty
+        ? widget.routePath.map((p) => gmaps.LatLng(p.$1, p.$2)).toList()
+        : <gmaps.LatLng>[
+            gmaps.LatLng(widget.originCoords.$1, widget.originCoords.$2),
+            ...widget.stopCoords.map((s) => gmaps.LatLng(s.$1, s.$2)),
+            if (widget.showLiveTruck)
+              gmaps.LatLng(_liveTruckCoords.$1, _liveTruckCoords.$2),
+            gmaps.LatLng(widget.destCoords.$1, widget.destCoords.$2),
+          ];
+
+    final markers = <gmaps.Marker>{
+      gmaps.Marker(
+        markerId: const gmaps.MarkerId('origin'),
+        position: gmaps.LatLng(widget.originCoords.$1, widget.originCoords.$2),
+        icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+          gmaps.BitmapDescriptor.hueGreen,
+        ),
+        infoWindow: gmaps.InfoWindow(
+          title: widget.originLabel,
+          snippet: 'Titik Jemput',
+        ),
+      ),
+      ...widget.stopCoords.asMap().entries.map(
+            (entry) => gmaps.Marker(
+              markerId: gmaps.MarkerId('stop_${entry.key}'),
+              position: gmaps.LatLng(entry.value.$1, entry.value.$2),
+              icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+                gmaps.BitmapDescriptor.hueOrange,
+              ),
+              infoWindow: gmaps.InfoWindow(
+                title: 'Titik Singgah ${entry.key + 1}',
+                snippet: 'Multi-stop',
+              ),
+            ),
+          ),
+      if (widget.showLiveTruck)
+        gmaps.Marker(
+          markerId: const gmaps.MarkerId('live_truck'),
+          position: gmaps.LatLng(_liveTruckCoords.$1, _liveTruckCoords.$2),
+          icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+            gmaps.BitmapDescriptor.hueAzure,
+          ),
+          infoWindow: const gmaps.InfoWindow(
+            title: 'Armada CDE (64 km/j)',
+            snippet: 'Tol Cipali KM 142',
+          ),
+        ),
+      gmaps.Marker(
+        markerId: const gmaps.MarkerId('destination'),
+        position: gmaps.LatLng(widget.destCoords.$1, widget.destCoords.$2),
+        icon: gmaps.BitmapDescriptor.defaultMarkerWithHue(
+          gmaps.BitmapDescriptor.hueRed,
+        ),
+        infoWindow: gmaps.InfoWindow(
+          title: widget.destLabel,
+          snippet: 'Tujuan Akhir',
+        ),
+      ),
+    };
+
+    final polylines = <gmaps.Polyline>{
+      gmaps.Polyline(
+        polylineId: const gmaps.PolylineId('active_route'),
+        points: gmapPath,
+        color: AppColors.primaryLeafGreen,
+        width: 5,
+      ),
+    };
+
+    return gmaps.GoogleMap(
+      initialCameraPosition: gmaps.CameraPosition(
+        target: gmaps.LatLng(
+          (widget.originCoords.$1 + widget.destCoords.$1) / 2,
+          (widget.originCoords.$2 + widget.destCoords.$2) / 2,
+        ),
+        zoom: 7.2,
+      ),
+      markers: markers,
+      polylines: polylines,
+      zoomControlsEnabled: true,
+      mapToolbarEnabled: false,
+      myLocationButtonEnabled: false,
+      onTap: (pos) => widget.onMapTap?.call(pos.latitude, pos.longitude),
+      gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+        Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
+      },
+      onMapCreated: (controller) {
+        if (!_gmapCompleter.isCompleted) {
+          _gmapCompleter.complete(controller);
+        }
+      },
+    );
+  }
+
+  Widget _buildOsmFallbackMap() {
+    final routePoints = widget.routePath.isNotEmpty
+        ? widget.routePath.map((p) => ll.LatLng(p.$1, p.$2)).toList()
+        : <ll.LatLng>[
+            ll.LatLng(widget.originCoords.$1, widget.originCoords.$2),
+            ...widget.stopCoords.map((s) => ll.LatLng(s.$1, s.$2)),
+            if (widget.showLiveTruck)
+              ll.LatLng(_liveTruckCoords.$1, _liveTruckCoords.$2),
+            ll.LatLng(widget.destCoords.$1, widget.destCoords.$2),
+          ];
+
+    return osm.FlutterMap(
+      mapController: _osmController,
+      options: osm.MapOptions(
+        initialCenter: ll.LatLng(
+          (widget.originCoords.$1 + widget.destCoords.$1) / 2,
+          (widget.originCoords.$2 + widget.destCoords.$2) / 2,
+        ),
+        initialZoom: _zoom,
+        minZoom: 5,
+        maxZoom: 16,
+        onTap: (_, pt) => widget.onMapTap?.call(pt.latitude, pt.longitude),
+        onPositionChanged: (camera, _) {
+          _zoom = camera.zoom;
+        },
+      ),
+      children: [
+        osm.TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'id.saranahijau.app',
+        ),
+        osm.PolylineLayer(
+          polylines: [
+            osm.Polyline(
+              points: routePoints,
+              strokeWidth: 4.5,
+              color: AppColors.primaryLeafGreen,
+            ),
+          ],
+        ),
+        osm.MarkerLayer(
+          markers: [
+            _buildOsmPinMarker(
+              point: ll.LatLng(widget.originCoords.$1, widget.originCoords.$2),
+              color: AppColors.primaryLeafGreen,
+              icon: Icons.agriculture_rounded,
+              label: widget.originLabel,
+            ),
+            ...widget.stopCoords.asMap().entries.map(
+                  (entry) => _buildOsmPinMarker(
+                    point: ll.LatLng(entry.value.$1, entry.value.$2),
+                    color: AppColors.harvestGold,
+                    icon: Icons.flag_rounded,
+                    label: 'Stop ${entry.key + 1}',
+                  ),
+                ),
+            if (widget.showLiveTruck)
+              _buildOsmPinMarker(
+                point: ll.LatLng(_liveTruckCoords.$1, _liveTruckCoords.$2),
+                color: AppColors.controlSlateBlue,
+                icon: Icons.local_shipping_rounded,
+                label: 'Armada CDE (64 km/j)',
+              ),
+            _buildOsmPinMarker(
+              point: ll.LatLng(widget.destCoords.$1, widget.destCoords.$2),
+              color: const Color(0xFFD14343),
+              icon: Icons.storefront_rounded,
+              label: widget.destLabel,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mapStack = Stack(
+      children: [
+        Positioned.fill(
+          child: _useGoogleMaps ? _buildGoogleMap() : _buildOsmFallbackMap(),
+        ),
+
+        if (widget.topOverlay != null)
+          Positioned(
+            top: 12,
+            left: 12,
+            right: 12,
+            child: widget.topOverlay!,
+          ),
+
+        if (!_useGoogleMaps)
+          Positioned(
+            right: 12,
+            bottom: 58,
+            child: Column(
+              children: [
+                _MapControlButton(
+                  icon: Icons.add_rounded,
+                  onTap: () => _zoomBy(1.0),
+                ),
+                const SizedBox(height: 6),
+                _MapControlButton(
+                  icon: Icons.remove_rounded,
+                  onTap: () => _zoomBy(-1.0),
+                ),
+              ],
+            ),
+          ),
+
+        Positioned(
+          left: 12,
+          right: 12,
+          bottom: 12,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.forestSlate.withValues(alpha: 0.14),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.bottomLeftText,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryLeafGreen,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    widget.bottomRightText,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.forestSlate,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (widget.height != null) {
+      return SizedBox(
+        height: widget.height,
+        width: double.infinity,
+        child: mapStack,
+      );
+    }
+    return mapStack;
+  }
+
+  osm.Marker _buildOsmPinMarker({
+    required ll.LatLng point,
+    required Color color,
+    required IconData icon,
+    required String label,
+  }) {
+    return osm.Marker(
+      point: point,
+      width: 140,
+      height: 56,
+      alignment: Alignment.topCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: color.withValues(alpha: 0.4)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 4,
+                ),
+              ],
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                color: AppColors.forestSlate,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.35),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+            child: Icon(icon, color: Colors.white, size: 14),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MapControlButton extends StatelessWidget {
+  const _MapControlButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(icon, size: 18, color: AppColors.forestSlate),
+        ),
+      ),
+    );
+  }
+}
