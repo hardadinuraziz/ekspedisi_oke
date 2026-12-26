@@ -1,16 +1,25 @@
 // Modern Google Maps JS API bridge for Flutter Web:
 // - Places API (New): AutocompleteSuggestion + Place.fetchFields
-// - Routes API (JS): Route.computeRoutes (real road polylines, distanceMeters, durationMillis)
-//   with OSRM road-routing fallback if demo key quota/restriction blocks Routes API.
+// - Routes API (JS): Route.computeRoutes with fast timeout + dual OSRM/OSM
+//   road-following fallbacks so mobile 4G never hangs on a straight line.
 (function () {
   let sessionToken = null;
   const predictionCache = new Map();
 
-  async function ensureGoogleReady(timeoutMs = 8000) {
+  function withTimeout(promise, ms) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("timeout")), ms)
+      ),
+    ]);
+  }
+
+  async function ensureGoogleReady(timeoutMs = 1500) {
     const start = Date.now();
     while (!(window.google && window.google.maps && window.google.maps.importLibrary)) {
       if (Date.now() - start > timeoutMs) return false;
-      await new Promise((r) => setTimeout(r, 150));
+      await new Promise((r) => setTimeout(r, 120));
     }
     return true;
   }
@@ -18,7 +27,7 @@
   window.saranaMapsAutocomplete = async function (query) {
     try {
       if (!query || query.trim().length < 2) return JSON.stringify([]);
-      const ready = await ensureGoogleReady();
+      const ready = await ensureGoogleReady(2500);
       if (!ready) return JSON.stringify([]);
 
       const { AutocompleteSessionToken, AutocompleteSuggestion } =
@@ -55,7 +64,7 @@
 
   window.saranaMapsPlaceDetails = async function (placeId) {
     try {
-      const ready = await ensureGoogleReady();
+      const ready = await ensureGoogleReady(2500);
       if (!ready) return JSON.stringify(null);
 
       const pred = predictionCache.get(placeId);
@@ -81,31 +90,48 @@
     }
   };
 
-  async function computeOsrmFallback(payload) {
+  async function fetchOsrmEndpoint(baseUrl, coords) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
     try {
-      const coords = [
-        `${payload.originLng},${payload.originLat}`,
-        ...(payload.stops || []).map((s) => `${s.lng},${s.lat}`),
-        `${payload.destLng},${payload.destLat}`,
-      ].join(";");
-
-      const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`;
-      const res = await fetch(url);
+      const url = `${baseUrl}/${coords}?overview=simplified&geometries=geojson`;
+      const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) return null;
       const json = await res.json();
       if (!json.routes || json.routes.length === 0) return null;
 
       const r = json.routes[0];
       const pathPoints = (r.geometry?.coordinates || []).map((c) => [c[1], c[0]]);
+      if (pathPoints.length < 2) return null;
       return {
         distanceMeters: Math.round(r.distance || 0),
         durationMillis: Math.round((r.duration || 0) * 1000),
         path: pathPoints,
       };
-    } catch (e) {
-      console.warn("OSRM fallback error:", e);
+    } catch (_) {
       return null;
+    } finally {
+      clearTimeout(timer);
     }
+  }
+
+  async function computeRoadFallback(payload) {
+    const coords = [
+      `${payload.originLng},${payload.originLat}`,
+      ...(payload.stops || []).map((s) => `${s.lng},${s.lat}`),
+      `${payload.destLng},${payload.destLat}`,
+    ].join(";");
+
+    const primary = await fetchOsrmEndpoint(
+      "https://router.project-osrm.org/route/v1/driving",
+      coords
+    );
+    if (primary) return primary;
+
+    return await fetchOsrmEndpoint(
+      "https://routing.openstreetmap.de/routed-car/route/v1/driving",
+      coords
+    );
   }
 
   window.saranaMapsComputeRoute = async function (payloadJson) {
@@ -116,11 +142,14 @@
       return JSON.stringify(null);
     }
 
-    // 1. Primary: Google Maps JS Routes API (Route.computeRoutes)
+    // 1. Primary: Google Maps JS Routes API with strict timeout
     try {
-      const ready = await ensureGoogleReady(6000);
+      const ready = await ensureGoogleReady(1500);
       if (ready) {
-        const { Route } = await google.maps.importLibrary("routes");
+        const { Route } = await withTimeout(
+          google.maps.importLibrary("routes"),
+          2500
+        );
         const req = {
           origin: { lat: payload.originLat, lng: payload.originLng },
           destination: { lat: payload.destLat, lng: payload.destLng },
@@ -134,7 +163,7 @@
           }));
         }
 
-        const { routes } = await Route.computeRoutes(req);
+        const { routes } = await withTimeout(Route.computeRoutes(req), 3500);
         if (routes && routes.length > 0 && routes[0].path && routes[0].path.length > 1) {
           const route = routes[0];
           const pathPoints = route.path.map((pt) => [
@@ -152,8 +181,8 @@
       console.warn("Google Route.computeRoutes fallback triggered:", e);
     }
 
-    // 2. Fallback: Real road-following routing via OSRM
-    const fallback = await computeOsrmFallback(payload);
+    // 2. Fast dual road-following fallback (OSRM + OpenStreetMap DE)
+    const fallback = await computeRoadFallback(payload);
     return JSON.stringify(fallback);
   };
 })();

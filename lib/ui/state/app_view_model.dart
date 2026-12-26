@@ -157,6 +157,27 @@ class AppViewModel extends ChangeNotifier {
     ),
   ];
 
+  static const List<(double, double)> _defaultTransJavaRoute = [
+    (-7.2246, 110.3712), // Bandungan, Kab. Semarang
+    (-7.2450, 110.4320), // Bawen
+    (-7.1360, 110.4050), // Ungaran
+    (-7.0051, 110.4381), // Semarang
+    (-6.9667, 110.2030), // Kendal / Kaliwungu
+    (-6.9150, 109.7300), // Batang
+    (-6.8900, 109.6750), // Pekalongan
+    (-6.8950, 109.3800), // Pemalang
+    (-6.8797, 109.1256), // Tegal
+    (-6.8731, 109.0422), // Brebes
+    (-6.7320, 108.5523), // Cirebon
+    (-6.7060, 108.4200), // Palimanan
+    (-6.6250, 108.2200), // Majalengka / Tol Cipali
+    (-6.5450, 107.9000), // Subang / Tol Cipali
+    (-6.4500, 107.4600), // Cikampek
+    (-6.3400, 107.1800), // Cikarang
+    (-6.2500, 106.9900), // Bekasi
+    (-6.2906, 106.8669), // Pasar Induk Kramat Jati, Jakarta Timur
+  ];
+
   BookingDraft _booking = const BookingDraft(
     pickup: 'Kebun Durian & Alpukat, Bandungan, Kab. Semarang',
     pickupLat: -7.2246,
@@ -166,9 +187,9 @@ class AppViewModel extends ChangeNotifier {
     dropoff: 'Pasar Induk Kramat Jati, Jakarta Timur',
     dropoffLat: -6.2906,
     dropoffLng: 106.8669,
-    routePath: [],
-    distanceKm: 380,
-    durationMinutes: 380,
+    routePath: _defaultTransJavaRoute,
+    distanceKm: 445,
+    durationMinutes: 375,
     selectedVehicleId: 'cde',
     roadAccess: RoadAccess.tanah,
     timeType: BookingTimeType.cepat,

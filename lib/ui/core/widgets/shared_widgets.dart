@@ -121,23 +121,101 @@ class _RouteMapBannerState extends State<RouteMapBanner> {
   void didUpdateWidget(covariant RouteMapBanner oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.originCoords != widget.originCoords ||
-        oldWidget.destCoords != widget.destCoords) {
+        oldWidget.destCoords != widget.destCoords ||
+        oldWidget.stopCoords.length != widget.stopCoords.length ||
+        oldWidget.routePath.length != widget.routePath.length) {
       unawaited(_fitCameraToRoute());
     }
   }
 
-  Future<void> _fitCameraToRoute() async {
-    if (!_useGoogleMaps || !_gmapCompleter.isCompleted) return;
-    final controller = await _gmapCompleter.future;
-    final midLat = (widget.originCoords.$1 + widget.destCoords.$1) / 2;
-    final midLng = (widget.originCoords.$2 + widget.destCoords.$2) / 2;
-    await controller.animateCamera(
-      gmaps.CameraUpdate.newLatLng(gmaps.LatLng(midLat, midLng)),
+  List<ll.LatLng> _allOsmRoutePoints() {
+    if (widget.routePath.isNotEmpty) {
+      return widget.routePath.map((p) => ll.LatLng(p.$1, p.$2)).toList();
+    }
+    return <ll.LatLng>[
+      ll.LatLng(widget.originCoords.$1, widget.originCoords.$2),
+      ...widget.stopCoords.map((s) => ll.LatLng(s.$1, s.$2)),
+      if (widget.showLiveTruck)
+        ll.LatLng(_liveTruckCoords.$1, _liveTruckCoords.$2),
+      ll.LatLng(widget.destCoords.$1, widget.destCoords.$2),
+    ];
+  }
+
+  osm.LatLngBounds _computeOsmBounds(List<ll.LatLng> points) {
+    var minLat = widget.originCoords.$1;
+    var maxLat = widget.originCoords.$1;
+    var minLng = widget.originCoords.$2;
+    var maxLng = widget.originCoords.$2;
+
+    void include(double lat, double lng) {
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+      if (lng < minLng) minLng = lng;
+      if (lng > maxLng) maxLng = lng;
+    }
+
+    include(widget.destCoords.$1, widget.destCoords.$2);
+    for (final s in widget.stopCoords) {
+      include(s.$1, s.$2);
+    }
+    for (final p in points) {
+      include(p.latitude, p.longitude);
+    }
+    // Avoid zero-area bounds if origin == destination
+    if ((maxLat - minLat).abs() < 0.02) {
+      minLat -= 0.02;
+      maxLat += 0.02;
+    }
+    if ((maxLng - minLng).abs() < 0.02) {
+      minLng -= 0.02;
+      maxLng += 0.02;
+    }
+    return osm.LatLngBounds(
+      ll.LatLng(minLat, minLng),
+      ll.LatLng(maxLat, maxLng),
     );
   }
 
+  Future<void> _fitCameraToRoute() async {
+    final pts = _allOsmRoutePoints();
+    final bounds = _computeOsmBounds(pts);
+
+    if (_useGoogleMaps) {
+      if (!_gmapCompleter.isCompleted) return;
+      final controller = await _gmapCompleter.future;
+      await controller.animateCamera(
+        gmaps.CameraUpdate.newLatLngBounds(
+          gmaps.LatLngBounds(
+            southwest: gmaps.LatLng(
+              bounds.southWest.latitude,
+              bounds.southWest.longitude,
+            ),
+            northeast: gmaps.LatLng(
+              bounds.northEast.latitude,
+              bounds.northEast.longitude,
+            ),
+          ),
+          48,
+        ),
+      );
+      return;
+    }
+
+    try {
+      _osmController.fitCamera(
+        osm.CameraFit.bounds(
+          bounds: bounds,
+          padding: const EdgeInsets.fromLTRB(34, 58, 34, 58),
+          maxZoom: 13.5,
+        ),
+      );
+    } catch (_) {
+      // Ignore if map controller is not yet attached
+    }
+  }
+
   Future<void> _zoomBy(double delta) async {
-    final next = (_zoom + delta).clamp(5.0, 16.0);
+    final next = (_zoom + delta).clamp(4.0, 16.0);
     setState(() => _zoom = next);
     _osmController.move(_osmController.camera.center, next);
   }
@@ -218,7 +296,7 @@ class _RouteMapBannerState extends State<RouteMapBanner> {
           (widget.originCoords.$1 + widget.destCoords.$1) / 2,
           (widget.originCoords.$2 + widget.destCoords.$2) / 2,
         ),
-        zoom: 7.2,
+        zoom: 6.2,
       ),
       markers: markers,
       polylines: polylines,
@@ -233,30 +311,24 @@ class _RouteMapBannerState extends State<RouteMapBanner> {
         if (!_gmapCompleter.isCompleted) {
           _gmapCompleter.complete(controller);
         }
+        unawaited(_fitCameraToRoute());
       },
     );
   }
 
   Widget _buildOsmFallbackMap() {
-    final routePoints = widget.routePath.isNotEmpty
-        ? widget.routePath.map((p) => ll.LatLng(p.$1, p.$2)).toList()
-        : <ll.LatLng>[
-            ll.LatLng(widget.originCoords.$1, widget.originCoords.$2),
-            ...widget.stopCoords.map((s) => ll.LatLng(s.$1, s.$2)),
-            if (widget.showLiveTruck)
-              ll.LatLng(_liveTruckCoords.$1, _liveTruckCoords.$2),
-            ll.LatLng(widget.destCoords.$1, widget.destCoords.$2),
-          ];
+    final routePoints = _allOsmRoutePoints();
+    final bounds = _computeOsmBounds(routePoints);
 
     return osm.FlutterMap(
       mapController: _osmController,
       options: osm.MapOptions(
-        initialCenter: ll.LatLng(
-          (widget.originCoords.$1 + widget.destCoords.$1) / 2,
-          (widget.originCoords.$2 + widget.destCoords.$2) / 2,
+        initialCameraFit: osm.CameraFit.bounds(
+          bounds: bounds,
+          padding: const EdgeInsets.fromLTRB(34, 58, 34, 58),
+          maxZoom: 13.5,
         ),
-        initialZoom: _zoom,
-        minZoom: 5,
+        minZoom: 4,
         maxZoom: 16,
         onTap: (_, pt) => widget.onMapTap?.call(pt.latitude, pt.longitude),
         onPositionChanged: (camera, _) {
