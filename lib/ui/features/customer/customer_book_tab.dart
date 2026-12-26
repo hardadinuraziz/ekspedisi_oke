@@ -441,7 +441,7 @@ class CustomerBookTab extends StatelessWidget {
                         keyboardType: TextInputType.number,
                         style: const TextStyle(fontSize: 12.5),
                         decoration: const InputDecoration(
-                          labelText: 'Panjang (cm)',
+                          labelText: 'P (cm)',
                         ),
                         onChanged: (v) {
                           final parsed = int.tryParse(v);
@@ -461,7 +461,7 @@ class CustomerBookTab extends StatelessWidget {
                         keyboardType: TextInputType.number,
                         style: const TextStyle(fontSize: 12.5),
                         decoration: const InputDecoration(
-                          labelText: 'Lebar (cm)',
+                          labelText: 'L (cm)',
                         ),
                         onChanged: (v) {
                           final parsed = int.tryParse(v);
@@ -481,7 +481,7 @@ class CustomerBookTab extends StatelessWidget {
                         keyboardType: TextInputType.number,
                         style: const TextStyle(fontSize: 12.5),
                         decoration: const InputDecoration(
-                          labelText: 'Tinggi (cm)',
+                          labelText: 'T (cm)',
                         ),
                         onChanged: (v) {
                           final parsed = int.tryParse(v);
@@ -625,7 +625,9 @@ class CustomerBookTab extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceWhite,
+                    color: selected
+                        ? AppColors.softGreen.withValues(alpha: 0.45)
+                        : AppColors.surfaceWhite,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: selected
@@ -640,6 +642,16 @@ class CustomerBookTab extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          Icon(
+                            selected
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.radio_button_off_rounded,
+                            size: 18,
+                            color: selected
+                                ? AppColors.primaryLeafGreen
+                                : AppColors.subtleText,
+                          ),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               v.name,
@@ -880,7 +892,7 @@ class CustomerBookTab extends StatelessWidget {
                     'Order $newId berhasil dibuat! Tersinkron ke Vendor & Admin.',
                   );
                 },
-                child: const Text('Pesan Armada Sekarang'),
+                child: const Text('Pesan Armada'),
               ),
             ),
           ],

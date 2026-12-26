@@ -418,9 +418,7 @@ class _RecipientTrackingViewState extends State<RecipientTrackingView> {
                           );
                         },
                         icon: const Icon(Icons.task_alt_rounded, size: 18),
-                        label: const Text(
-                          'Konfirmasi Barang Diterima & Terbitkan e-POD',
-                        ),
+                        label: const Text('Konfirmasi & Terbitkan e-POD'),
                       ),
                     ],
                   ),
